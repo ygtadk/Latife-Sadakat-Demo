@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latife Mobil Uygulama</title>
+<meta name="claude:search" content="Latife kafesinin müşteri sadakat uygulamasının telefon çerçevesinde çalışan demosu. Kayıt ve profil oluşturma, menü, Çekirdek puan kartı, kasada okutulan QR kod, kampanyalar, kuponlar, bildirimler, arkadaş davet etme ve Fincan Falı mini oyunu içerir. Starbucks uygulamasına benzer, pastel turkuaz bir mobil arayüz.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="stage">
+<div class="stage-wrap">
+  <section class="notes">
+    <span class="logo" role="img" aria-label="Latife"></span>
+    <h1>Her yudumda bir lâtife</h1>
+    <p>Latife müşterilerinin cebindeki sadakat kartı. Aşağıdaki akışları telefonda deneyebilirsiniz.</p>
+    <div class="feat"><span class="k-ic" style="background:var(--mint);color:var(--teal-800)"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></span><div><b>Hızlı kayıt</b><small>Telefon ya da e-posta, doğrulama kodu, ardından ad, doğum tarihi ve cinsiyet.</small></div></div>
+    <div class="feat"><span class="k-ic" style="background:var(--butter-soft);color:var(--butter-ink)"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4"/></svg></span><div><b>Kasada tek QR</b><small>Aynı kodla Çekirdek kazanılır ya da kupon kullanılır. Kod 60 saniyede bir yenilenir.</small></div></div>
+    <div class="feat"><span class="k-ic" style="background:var(--latte);color:var(--latte-ink)"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg></span><div><b>Fincan Falı</b><small>Her alışverişten sonra fincanı kapat, telvede sürpriz bir ödül çıksın.</small></div></div>
+    <div class="feat"><span class="k-ic" style="background:var(--lav-soft);color:var(--lav-ink)"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span><div><b>Davet programı</b><small>Davet eden Çekirdek, davet edilen hoş geldin hediyesi kazanır. Panelden yönetilir.</small></div></div>
+  </section>
+  <div class="dev-holder">
+    <div class="device">
+      <div class="screen" id="screen">
+        <div class="island"></div>
+        <div class="sbar" id="sbar"><span id="sbTime">9:41</span><span class="si"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5c2.3 0 4.4.9 6 2.4l1.3-1.4A10.4 10.4 0 0 0 8 .5C5.2.5 2.6 1.6.7 3.5L2 4.9a8.4 8.4 0 0 1 6-2.4zm0 4c1.2 0 2.3.5 3.1 1.2l1.4-1.4A6.5 6.5 0 0 0 8 4.5c-1.7 0-3.3.7-4.5 1.8l1.4 1.4C5.7 7 6.8 6.5 8 6.5zM8 12l2.3-2.3a3.2 3.2 0 0 0-4.6 0z"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".45"/></svg></span></div>
+        <div id="views"></div>
+        <nav class="tabbar" id="tabbar" style="display:none">
+          <button data-tab="home"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>Ana sayfa</button>
+          <button data-tab="menu"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg>Menü</button>
+          <button data-qr aria-label="QR kodumu göster"><span class="fab"><svg class="ic" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/></svg></span></button>
+          <button data-tab="kampanya"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>Fırsatlar</button>
+          <button data-tab="profil"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>Profil</button>
+        </nav>
+        <div class="homebar" id="homebar"></div>
+      </div>
+    </div>
+  </div>
+  <section class="ctrls" id="ctrls">
+    <h3><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Sunum kontrolleri</h3>
+    <div class="linkst" id="linkst"></div>
+    <button class="ctrl" data-ctl="restart"><span class="k-ic"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span>Kayıt akışını baştan başlat<small>Açılış, tanıtım, kayıt ve hoş geldin</small></span></button>
+    <button class="ctrl" data-ctl="quick"><span class="k-ic"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></span><span>Demo kullanıcıyla gir<small>Ayşe Yılmaz · 162 Çekirdek</small></span></button>
+    <button class="ctrl" data-ctl="qr"><span class="k-ic"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span><span>QR kodu aç<small>Paneldeki Kasa Modu bu QR’ı görür</small></span></button>
+    <button class="ctrl" data-ctl="scan"><span class="k-ic"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></span><span>Kasada okutmayı canlandır<small>Latte + San Sebastian, ardından Fincan Falı</small></span></button>
+    <button class="ctrl" data-ctl="notif"><span class="k-ic"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span>Bildirim düşür<small>Yağmurlu gün kampanyası</small></span></button>
+    <button class="ctrl" data-ctl="friend"><span class="k-ic"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span><span>Arkadaş davetle katılsın<small>Davet eden Çekirdek kazanır</small></span></button>
+    <a class="ctrl" href="sunum.html" data-nav style="text-decoration:none;color:inherit;background:var(--teal-700);color:#fff;border-color:var(--teal-700)"><span class="k-ic" style="background:rgba(255,255,255,.2);color:#fff"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="16" rx="2"/><rect x="17" y="7" width="5" height="10" rx="1.5"/></svg></span><span>Sunum Modu’na geç<small style="color:rgba(255,255,255,.85)">Panel ve telefon yan yana</small></span></a>
+  </section>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

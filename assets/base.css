@@ -1,0 +1,103 @@
+/* Latife — ortak tasarım dili
+   VOICE: sıcak, sakin, güven veren; kafe kadar samimi, yazılım kadar net
+   IDEA: kafe tezgâhı — pastel fincanlar, nane tonları, kâğıt fiş ve damga kartı
+   COLOUR: logodaki turkuaz #56C7C1 ana renk; koyu turkuaz okunurluk için; latte, şeftali, tereyağı, lavanta yardımcı
+   TYPE: Plus Jakarta Sans — yuvarlak, modern; logo el yazısı marka sesi
+   LAYOUT: yumuşak köşeli kartlar, bol boşluk, tek vurgu rengi */
+:root {
+  color-scheme: light;
+  --teal: #56C7C1; --teal-500: #3DB5AF; --teal-600: #2A9F99; --teal-700: #1E8C86; --teal-800: #176E69; --teal-900: #0F4C49;
+  --mint: #EAF7F6; --mint-2: #D3EFEC;
+  --latte: #F7EFE5; --latte-2: #EBDCC8; --latte-ink: #8A5A3B;
+  --peach: #F4B9A7; --peach-soft: #FDEBE5; --peach-ink: #B0503A;
+  --butter: #F8E3A3; --butter-soft: #FDF6DD; --butter-ink: #87660F;
+  --lav: #DCD6F3; --lav-soft: #F1EEFB; --lav-ink: #5A4C9C;
+  --sky: #CFE6F7; --sky-soft: #EBF5FC; --sky-ink: #2D6896;
+  --ink: #1E2B2A; --ink-2: #455654; --muted: #7A8B89; --line: #E3ECEA; --line-2: #EEF4F3;
+  --bg: #F5FAF9; --card: #FFFFFF;
+  --r-sm: 10px; --r: 14px; --r-lg: 20px; --r-xl: 28px;
+  --sh-1: 0 1px 2px rgba(15, 76, 73, .06), 0 1px 1px rgba(15, 76, 73, .04);
+  --sh-2: 0 8px 24px -8px rgba(15, 76, 73, .16), 0 2px 6px rgba(15, 76, 73, .05);
+  --sh-3: 0 24px 60px -16px rgba(15, 76, 73, .30);
+  --font: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { font: 14px/1.5 var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--teal-700); }
+.ic { flex: none; display: inline-block; vertical-align: middle; }
+:focus-visible { outline: 2px solid var(--teal-600); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Logo */
+.logo { display: inline-block; aspect-ratio: 340/136; background: currentColor; -webkit-mask: url(logo-white.png) center/contain no-repeat; mask: url(logo-white.png) center/contain no-repeat; }
+
+/* Butonlar */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 11px; border: 1px solid transparent; background: var(--card); font-weight: 600; font-size: 13.5px; white-space: nowrap; transition: background .15s, border-color .15s, transform .1s, box-shadow .15s; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--teal-700); color: #fff; box-shadow: 0 6px 16px -6px rgba(30, 140, 134, .6); }
+.btn-primary:hover { background: var(--teal-800); }
+.btn-outline { border-color: var(--line); background: var(--card); }
+.btn-outline:hover { background: var(--mint); border-color: var(--mint-2); }
+.btn-ghost { background: transparent; }
+.btn-ghost:hover { background: var(--mint); }
+.btn-soft { background: var(--mint); color: var(--teal-800); }
+.btn-soft:hover { background: var(--mint-2); }
+.btn-danger { background: var(--peach-soft); color: var(--peach-ink); }
+.btn-danger:hover { background: #fbdcd2; }
+.btn-sm { height: 32px; padding: 0 10px; font-size: 12.5px; border-radius: 9px; }
+.btn-icon { width: 38px; padding: 0; }
+.btn-sm.btn-icon { width: 32px; }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+
+/* Form */
+.field { display: grid; gap: 6px; }
+.field > label, .lbl { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.hint { font-size: 12px; color: var(--muted); }
+.input, .select, .textarea { width: 100%; height: 40px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--line); background: #fff; font-size: 14px; transition: border-color .15s, box-shadow .15s; }
+.textarea { height: auto; min-height: 84px; padding: 10px 12px; resize: vertical; }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(86, 199, 193, .18); }
+.select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237A8B89' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 32px; }
+.input-group { position: relative; }
+.input-group .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.input-group > .ic + .input { padding-left: 38px; }
+.input-group:has(.suffix) .input { padding-right: 112px; }
+.suffix { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; font-weight: 600; }
+
+/* Anahtar (switch) */
+.switch { position: relative; width: 40px; height: 23px; flex: none; display: inline-block; }
+.switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch span { position: absolute; inset: 0; border-radius: 99px; background: #D5DFDD; transition: background .2s; }
+.switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .2s; }
+.switch input:checked + span { background: var(--teal-600); }
+.switch input:checked + span::after { transform: translateX(17px); }
+.switch input:focus-visible + span { outline: 2px solid var(--teal-600); outline-offset: 2px; }
+
+/* Rozetler ve çipler */
+.badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--line-2); color: var(--ink-2); }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.t-mint { background: var(--mint); color: var(--teal-800); } .t-peach { background: var(--peach-soft); color: var(--peach-ink); }
+.t-butter { background: var(--butter-soft); color: var(--butter-ink); } .t-lav { background: var(--lav-soft); color: var(--lav-ink); }
+.t-sky { background: var(--sky-soft); color: var(--sky-ink); } .t-latte { background: var(--latte); color: var(--latte-ink); }
+.t-grey { background: var(--line-2); color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 99px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 600; color: var(--ink-2); transition: all .15s; }
+.chip:hover { border-color: var(--teal); }
+.chip.on { background: var(--teal-700); border-color: var(--teal-700); color: #fff; }
+
+/* Kart */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1); }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 0; }
+.card-h h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.card-b { padding: 16px 18px 18px; }
+.muted { color: var(--muted); }
+
+/* Bildirim (toast) */
+.toasts { position: fixed; z-index: 400; bottom: 20px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(420px, calc(100% - 32px)); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; font-size: 13.5px; box-shadow: var(--sh-3); animation: toastIn .35s cubic-bezier(.2, .9, .3, 1.2); }
+.toast .ic { color: var(--teal); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+
+/* Avatar */
+.av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; flex: none; }

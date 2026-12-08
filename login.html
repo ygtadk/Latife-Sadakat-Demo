@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latife Panel Girişi</title>
+<meta name="claude:search" content="Latife sadakat paneline giriş ekranı. Kafe çalışanları e-posta ve şifreyle giriş yapar, şifre sıfırlama isteyebilir. Solda turkuaz marka alanında panelden örnek kartlar, sağda sade bir giriş formu bulunur.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+/* Giriş: solda markanın turkuaz dünyası ve panelden canlı kesitler, sağda tek sütun sakin form */
+html, body { height: 100%; }
+body { font-size: 15px; background: #fff; }
+.lg { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+
+.brandside { position: relative; overflow: hidden; color: #fff; padding: 40px 48px; display: flex; flex-direction: column; background: radial-gradient(900px 600px at 0% 0%, #6FD3CD 0%, transparent 60%), linear-gradient(150deg, #56C7C1 0%, #2A9F99 70%, #1E8C86 100%); }
+.brandside::before { content: ''; position: absolute; width: 560px; height: 560px; border-radius: 50%; right: -200px; bottom: -220px; background: rgba(255,255,255,.08); }
+.brandside::after { content: ''; position: absolute; width: 240px; height: 240px; border-radius: 50%; left: 46%; top: -120px; background: rgba(255,255,255,.07); }
+.bs-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; }
+.bs-top .logo { width: 128px; color: #fff; }
+.bs-top small { font-size: 12.5px; font-weight: 600; border-left: 1px solid rgba(255,255,255,.5); padding-left: 14px; line-height: 1.3; }
+.bs-mid { position: relative; z-index: 1; margin: auto 0; padding: 36px 0; }
+.bs-mid h1 { margin: 0; font-size: clamp(30px, 3.2vw, 44px); line-height: 1.08; letter-spacing: -.025em; max-width: 13em; text-wrap: balance; }
+.bs-mid p { margin: 14px 0 0; font-size: 16px; opacity: .92; max-width: 30em; }
+.scene { position: relative; height: 300px; margin-top: 34px; max-width: 520px; }
+.fc { position: absolute; background: #fff; color: var(--ink); border-radius: 22px; box-shadow: 0 30px 60px -22px rgba(10, 60, 57, .55); animation: drift 6s ease-in-out infinite; }
+@keyframes drift { 50% { transform: translateY(-8px) rotate(var(--r, 0deg)); } }
+.fc-kpi { left: 0; top: 18px; width: 230px; padding: 18px; --r: -2deg; transform: rotate(-2deg); }
+.fc-kpi .k-ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--mint); color: var(--teal-800); }
+.fc-kpi small { display: block; margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.fc-kpi b { display: block; font-size: 28px; letter-spacing: -.02em; }
+.fc-kpi span { font-size: 12px; font-weight: 700; color: var(--teal-700); }
+.fc-kpi svg.sp { position: absolute; right: 16px; bottom: 18px; }
+.fc-camp { left: 210px; top: 0; width: 250px; overflow: hidden; --r: 3deg; transform: rotate(3deg); animation-delay: -2s; }
+.fc-camp .top { height: 100px; padding: 14px 16px; color: #fff; background: linear-gradient(135deg, #A9D3F0, #5D9FD3); position: relative; }
+.fc-camp .top small { font-size: 10.5px; font-weight: 700; opacity: .9; }
+.fc-camp .top b { display: block; font-size: 16px; line-height: 1.2; margin-top: 4px; max-width: 130px; }
+.fc-camp .top em { position: absolute; right: 14px; bottom: 8px; font-style: normal; font-size: 34px; font-weight: 800; letter-spacing: -.03em; }
+.fc-camp .bot { padding: 12px 16px; font-size: 12.5px; color: var(--ink-2); display: flex; justify-content: space-between; align-items: center; }
+.fc-feed { left: 90px; top: 196px; width: 300px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; --r: -1deg; transform: rotate(-1deg); animation-delay: -4s; }
+.fc-feed .k-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--butter-soft); color: var(--butter-ink); flex: none; }
+.fc-feed b { font-size: 13px; display: block; } .fc-feed small { font-size: 11.5px; color: var(--muted); }
+.fc-cup { right: 0; top: 150px; width: 104px; height: 104px; display: grid; place-items: center; background: var(--latte); --r: 6deg; transform: rotate(6deg); animation-delay: -1s; }
+.bs-foot { position: relative; z-index: 1; display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; opacity: .9; font-weight: 500; }
+.bs-foot span { display: inline-flex; align-items: center; gap: 6px; }
+
+.formside { display: flex; flex-direction: column; padding: 40px clamp(24px, 6vw, 80px); }
+.fs-top { display: flex; justify-content: flex-end; }
+.fs-top a { font-size: 13px; font-weight: 600; text-decoration: none; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.box { width: 100%; max-width: 400px; margin: auto; padding: 30px 0; }
+.box h2 { margin: 0; font-size: 30px; letter-spacing: -.02em; line-height: 1.1; }
+.box > p { margin: 8px 0 28px; color: var(--muted); font-size: 15px; }
+.lf { display: grid; gap: 16px; }
+.lf .field > label { font-size: 13px; }
+.lf .input { height: 50px; border-radius: 14px; font-size: 16px; padding-left: 44px; }
+.lf .input-group > .ic { left: 15px; }
+.pw-t { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; background: transparent; border-radius: 10px; color: var(--muted); display: grid; place-items: center; }
+.pw-t:hover { background: var(--line-2); color: var(--ink); }
+.lf .input.pw { padding-right: 48px; }
+.err { font-size: 12.5px; color: var(--peach-ink); font-weight: 600; display: none; }
+.field.bad .input { border-color: var(--peach-ink); }
+.field.bad .err { display: block; }
+.caps { display: none; font-size: 12.5px; color: var(--butter-ink); font-weight: 600; align-items: center; gap: 6px; }
+.caps.on { display: flex; }
+.row2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; }
+.chk { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 500; cursor: pointer; }
+.chk input { width: 18px; height: 18px; accent-color: var(--teal-700); margin: 0; }
+.link { border: 0; background: none; padding: 0; color: var(--teal-700); font-weight: 700; font-size: 13.5px; }
+.link:hover { text-decoration: underline; }
+.go { height: 52px; border-radius: 14px; font-size: 15.5px; width: 100%; margin-top: 4px; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; animation: sp .8s linear infinite; display: none; }
+.go.busy .spin { display: block; } .go.busy .gtxt { opacity: .85; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.demo { margin-top: 22px; display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--butter-soft); color: var(--butter-ink); font-size: 13px; font-weight: 600; }
+.demo button { margin-left: auto; border: 0; background: #fff; color: var(--butter-ink); height: 32px; padding: 0 12px; border-radius: 9px; font-weight: 700; font-size: 12.5px; flex: none; }
+.sec { margin-top: 18px; display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 12.5px; color: var(--muted); }
+.sent { text-align: center; }
+.sent .k-ic { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 20px; background: var(--mint); color: var(--teal-700); display: grid; place-items: center; }
+.fs-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.fs-foot a { color: var(--muted); text-decoration: none; margin-left: 14px; }
+.ok-flash { animation: okf .5s ease; }
+@keyframes okf { 50% { transform: scale(.98); } }
+
+@media (max-width: 960px) {
+  .lg { grid-template-columns: minmax(0, 1fr); }
+  .brandside { padding: 26px 24px 30px; }
+  .bs-mid { padding: 22px 0 0; margin: 0; }
+  .scene, .bs-foot { display: none; }
+  .formside { padding: 20px 24px 28px; }
+  .fs-top { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="lg">
+  <aside class="brandside">
+    <div class="bs-top"><span class="logo" role="img" aria-label="Latife"></span><small>Sadakat<br>Paneli</small></div>
+    <div class="bs-mid">
+      <h1>Müdavimlerinizi tanıyın, her yudumu ödüllendirin.</h1>
+      <p>Kampanyalar, Çekirdek bakiyeleri, kuponlar ve raporlar tek panelde. Yaptığınız her değişiklik müşterinin telefonuna anında yansır.</p>
+      <div class="scene" aria-hidden="true">
+        <div class="fc fc-kpi"><span class="k-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><small>Aktif üye</small><b>2.847</b><span>+%12,4 bu ay</span><svg class="sp" width="80" height="28" viewBox="0 0 80 28"><path d="M0 22 C10 20 14 24 22 18 S36 14 44 15 56 6 64 8 74 3 80 2" fill="none" stroke="#2A9F99" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+        <div class="fc fc-camp"><div class="top"><small>Happy Hour</small><b>Sabah Kahvesi Saati</b><em>%20</em></div><div class="bot"><span>1.284 kullanım</span><span class="badge t-mint"><span class="dot"></span>Aktif</span></div></div>
+        <div class="fc fc-feed"><span class="k-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg></span><div><b>Ayşe K. 2 Latte ile 35 Çekirdek kazandı</b><small>şimdi · Kasa</small></div></div>
+        <div class="fc fc-cup" id="cup"></div>
+      </div>
+    </div>
+    <div class="bs-foot">
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v9h14v-9"/></svg>Gebze Şube</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>KVKK uyumlu, şifreli bağlantı</span>
+    </div>
+  </aside>
+
+  <main class="formside">
+    <div class="fs-top"><a href="index.html" data-nav><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Demo başlangıcı</a></div>
+    <div class="box" id="box"></div>
+    <div class="fs-foot"><span>© 2026 Latife · Sadakat Paneli v1.0</span><span><a href="#gizlilik">Gizlilik</a><a href="#kvkk">KVKK</a><a href="#destek">Destek</a></span></div>
+  </main>
+</div>
+<script src="assets/data.js"></script>
+<script>
+{
+  const box = document.getElementById('box');
+  const I = (n, s) => L.ic(n, s || 18);
+  document.getElementById('cup').innerHTML = L.art('hot', '#C08A5B', 76);
+  let remembered = '';
+  try { remembered = localStorage.getItem('latifeLastEmail') || ''; } catch (e) {}
+
+  function login() {
+    box.innerHTML = `<h2>Panele giriş</h2><p>Latife hesabınızla oturum açın.</p>
+      <form class="lf" id="f" novalidate>
+        <div class="field" id="fE"><label for="em">E-posta</label><div class="input-group">${I('mail')}<input class="input" id="em" type="email" autocomplete="username" placeholder="ad@latife.cafe" value="${L.esc(remembered)}"></div><span class="err">Geçerli bir e-posta adresi yazın.</span></div>
+        <div class="field" id="fP"><label for="pw">Şifre</label><div class="input-group">${I('lock')}<input class="input pw" id="pw" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" class="pw-t" id="eye" aria-label="Şifreyi göster">${I('eye')}</button></div><span class="err">Şifre en az 6 karakter olmalı.</span><span class="caps" id="caps">${I('info', 14)} Caps Lock açık</span></div>
+        <div class="row2"><label class="chk"><input type="checkbox" id="rm" ${remembered ? 'checked' : ''}> Beni hatırla</label><button type="button" class="link" id="fg">Şifremi unuttum</button></div>
+        <button class="btn btn-primary go" id="go" type="submit"><span class="spin"></span><span class="gtxt">Giriş yap</span></button>
+      </form>
+      <div class="demo">${I('info', 16)}<span>Demo: herhangi bir e-posta ve 6 karakterli şifre yeterli.</span><button id="fill" type="button">Doldur</button></div>
+      <div class="sec">${I('shield', 14)} Bağlantınız şifrelidir. Ortak cihazlarda “Beni hatırla”yı kapatın.</div>`;
+    const em = document.getElementById('em'), pw = document.getElementById('pw');
+    setTimeout(() => (remembered ? pw : em).focus(), 50);
+    document.getElementById('eye').onclick = (e) => { const show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; e.currentTarget.innerHTML = I(show ? 'x' : 'eye'); e.currentTarget.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster'); pw.focus(); };
+    pw.addEventListener('keyup', (e) => { document.getElementById('caps').classList.toggle('on', !!(e.getModifierState && e.getModifierState('CapsLock'))); });
+    [em, pw].forEach((x) => x.addEventListener('input', () => x.closest('.field').classList.remove('bad')));
+    document.getElementById('fill').onclick = () => { em.value = 'selin@latife.cafe'; pw.value = 'latife2026'; em.closest('.field').classList.remove('bad'); pw.closest('.field').classList.remove('bad'); document.getElementById('go').focus(); };
+    document.getElementById('fg').onclick = () => forgot(em.value);
+    document.getElementById('f').onsubmit = (e) => {
+      e.preventDefault();
+      const okE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim()), okP = pw.value.length >= 6;
+      document.getElementById('fE').classList.toggle('bad', !okE); document.getElementById('fP').classList.toggle('bad', !okP);
+      if (!okE) return em.focus(); if (!okP) return pw.focus();
+      const b = document.getElementById('go'); b.classList.add('busy'); b.disabled = true; b.querySelector(".gtxt").textContent = 'Giriş yapılıyor…';
+      try {
+        sessionStorage.setItem('latifeAuth', '1');
+        if (document.getElementById('rm').checked) { localStorage.setItem('latifeAuth', '1'); localStorage.setItem('latifeLastEmail', em.value.trim()); }
+        else { localStorage.removeItem('latifeAuth'); localStorage.removeItem('latifeLastEmail'); }
+      } catch (err) {}
+      setTimeout(() => { location.href = 'panel.html' + (location.hash && location.hash.length > 1 && !/gizlilik|kvkk|destek/.test(location.hash) ? location.hash : ''); }, 900);
+    };
+  }
+  function forgot(pref) {
+    box.innerHTML = `<button class="link" id="bk" style="display:inline-flex;gap:6px;align-items:center;margin-bottom:22px">${I('arrowL', 16)} Girişe dön</button>
+      <h2>Şifrenizi mi unuttunuz?</h2><p>E-posta adresinizi yazın, şifre yenileme bağlantısı gönderelim.</p>
+      <form class="lf" id="f2" novalidate><div class="field" id="fE2"><label for="em2">E-posta</label><div class="input-group">${I('mail')}<input class="input" id="em2" type="email" placeholder="ad@latife.cafe" value="${L.esc(pref || '')}"></div><span class="err">Geçerli bir e-posta adresi yazın.</span></div>
+      <button class="btn btn-primary go" type="submit">${I('send', 17)} Bağlantı gönder</button></form>`;
+    document.getElementById('bk').onclick = login;
+    const em2 = document.getElementById('em2'); setTimeout(() => em2.focus(), 50);
+    document.getElementById('f2').onsubmit = (e) => {
+      e.preventDefault();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em2.value.trim())) { document.getElementById('fE2').classList.add('bad'); return em2.focus(); }
+      box.innerHTML = `<div class="sent ok-flash"><span class="k-ic">${I('mail', 28)}</span><h2>E-postanızı kontrol edin</h2><p style="color:var(--muted);margin:8px 0 26px"><b style="color:var(--ink)">${L.esc(em2.value.trim())}</b> adresine şifre yenileme bağlantısı gönderdik. Bağlantı 30 dakika geçerlidir.</p><button class="btn btn-outline go" id="bk2">Girişe dön</button></div>`;
+      document.getElementById('bk2').onclick = login;
+    };
+  }
+  login();
+}
+</script>
+</body>
+</html>

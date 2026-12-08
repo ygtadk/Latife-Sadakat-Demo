@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latife Sadakat Demo</title>
+<meta name="claude:search" content="Latife kafesi için hazırlanan müşteri sadakat programı demosunun başlangıç sayfası. Buradan canlı Sunum Modu, kafe çalışanlarının kullandığı web paneli ve müşterilerin kullandığı mobil uygulama açılır. Turkuaz marka renginde, kafe temalı bir tanıtım sayfası.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+body { background: var(--bg); font-size: 16px; }
+.hero { background: linear-gradient(115deg, #34ADA7 0%, #56C7C1 60%); color: #fff; position: relative; overflow: hidden; padding: clamp(28px, 5vw, 64px) max(5vw, 16px) clamp(40px, 6vw, 80px); }
+.hero::before { content: ''; position: absolute; width: 520px; height: 520px; border-radius: 50%; right: -140px; top: -200px; background: rgba(255,255,255,.12); }
+.hero::after { content: ''; position: absolute; width: 300px; height: 300px; border-radius: 50%; left: -120px; bottom: -180px; background: rgba(255,255,255,.08); }
+.hin { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
+.hero .logo { width: clamp(150px, 18vw, 220px); color: #fff; }
+.hero h1 { margin: 18px 0 12px; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; }
+.hero p { margin: 0 0 26px; font-size: 17px; opacity: .95; max-width: 34em; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.cta a { height: 50px; padding: 0 22px; border-radius: 15px; font-size: 15px; text-decoration: none; }
+.cta .w { background: #fff; color: var(--teal-800); box-shadow: 0 12px 26px -10px rgba(0,0,0,.3); }
+.cta .g { background: rgba(255,255,255,.18); color: #fff; }
+.pic { position: relative; height: 380px; }
+.pcard { position: absolute; background: #fff; color: var(--ink); border-radius: 26px; box-shadow: 0 30px 60px -24px rgba(15,76,73,.55); }
+.pc1 { left: 8%; top: 20px; width: 250px; padding: 20px; text-align: center; transform: rotate(-4deg); }
+.pc1 svg.q { width: 160px; height: 160px; }
+.pc1 b { display: block; margin-top: 10px; font-size: 14px; }
+.pc1 small { color: var(--muted); font-size: 12px; }
+.pc2 { right: 4%; top: 40px; padding: 14px 18px; display: flex; gap: 10px; align-items: center; transform: rotate(5deg); }
+.pc2 .n { font-size: 26px; font-weight: 800; color: var(--teal-700); letter-spacing: -.02em; }
+.pc3 { right: 10%; bottom: 20px; width: 210px; padding: 14px; display: flex; gap: 12px; align-items: center; transform: rotate(-2deg); }
+.pc3 .a { width: 56px; height: 56px; border-radius: 16px; background: var(--latte); display: grid; place-items: center; flex: none; }
+.pc3 b { font-size: 13.5px; display: block; } .pc3 small { font-size: 12px; color: var(--muted); }
+.wrap { max-width: 1180px; margin: -44px auto 0; padding: 0 max(5vw, 16px) 56px; position: relative; z-index: 2; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.dc { display: flex; flex-direction: column; gap: 10px; padding: 22px; text-decoration: none; color: inherit; transition: transform .2s, box-shadow .2s; }
+.dc:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
+.dc .k { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; }
+.dc h2 { margin: 6px 0 0; font-size: 20px; letter-spacing: -.01em; } .dc p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.dc ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; color: var(--ink-2); }
+.dc ul li { display: flex; gap: 8px; align-items: center; } .dc ul li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); flex: none; }
+.dc .go { margin-top: auto; padding-top: 10px; font-weight: 700; color: var(--teal-700); display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.dc.rec { border: 2px solid var(--teal); }
+.flow { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.flow h3 { margin: 0 0 12px; font-size: 17px; }
+.fl { display: grid; gap: 10px; counter-reset: s; }
+.fl div { display: flex; gap: 12px; align-items: flex-start; font-size: 14.5px; color: var(--ink-2); }
+.fl div::before { counter-increment: s; content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--mint); color: var(--teal-800); font-weight: 800; font-size: 13px; display: grid; place-items: center; flex: none; }
+.fl b { color: var(--ink); }
+.note { font-size: 13px; color: var(--muted); margin-top: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 900px) { .hin { grid-template-columns: minmax(0, 1fr); } .pic { height: 300px; } .cards, .flow { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .pc1 { width: 200px; left: 0; } .pc1 svg.q { width: 120px; height: 120px; } .pc3 { right: 0; } .pc2 { right: 0; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hin">
+    <div>
+      <span class="logo" role="img" aria-label="Latife"></span>
+      <h1>Her yudumu sadakate çeviren program</h1>
+      <p>Latife için hazırlanan müşteri sadakat sisteminin demosu: çalışanların kullandığı web paneli ve müşterilerin cebindeki uygulama, birbirine canlı bağlı.</p>
+      <div class="cta"><a data-nav class="btn w" href="sunum.html">Sunum Modu’nu başlat</a><a data-nav class="btn g" href="login.html">Web paneli</a><a data-nav class="btn g" href="app.html">Mobil uygulama</a></div>
+    </div>
+    <div class="pic" aria-hidden="true">
+      <div class="pcard pc1"><svg class="q" viewBox="-1 -1 27 27" id="qr"></svg><b>Kasada okut</b><small>Çekirdek kazan, kupon kullan</small></div>
+      <div class="pcard pc2"><span class="k-ic" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--butter-soft);color:var(--butter-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg></span><div><div class="n">+34</div><small class="muted" style="font-size:12px">Çekirdek kazandın</small></div></div>
+      <div class="pcard pc3"><span class="a" id="tk"></span><div><b>Fincan Falı</b><small>“Telvede bir yıldız parlıyor…”</small></div></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="cards">
+    <a data-nav class="card dc rec" href="sunum.html"><span class="k" style="background:var(--teal-700);color:#fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="16" rx="2"/><rect x="17" y="7" width="5" height="10" rx="1.5"/></svg></span><span class="badge t-mint" style="align-self:flex-start">Sunum için önerilen</span><h2>Sunum Modu</h2><p>Panel ve telefon yan yana, canlı bağlı. Müşteri sistemi uçtan uca tek ekranda görür.</p><ul><li>Adım adım sunum senaryosu</li><li>Panelden telefona anlık akış</li><li>Kasa → QR → Fincan Falı</li></ul><span class="go">Başlat →</span></a>
+    <a data-nav class="card dc" href="login.html"><span class="k" style="background:var(--lav-soft);color:var(--lav-ink)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg></span><h2>Web Paneli</h2><p>Kafe yöneticileri ve çalışanları için yönetim ekranı.</p><ul><li>Dashboard ve raporlar</li><li>6 adımlı kampanya sihirbazı</li><li>Müşteri, kupon, davet, bildirim</li><li>Kasa Modu, roller ve izinler</li></ul><span class="go">Paneli aç →</span></a>
+    <a data-nav class="card dc" href="app.html"><span class="k" style="background:var(--latte);color:var(--latte-ink)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></span><h2>Mobil Uygulama</h2><p>Müşterinin telefonundaki Latife, telefon çerçevesinde.</p><ul><li>Kayıt ve profil oluşturma</li><li>Menü, Çekirdek kartı, kampanyalar</li><li>QR ile puan ve kupon</li><li>Davet et, Fincan Falı</li></ul><span class="go">Uygulamayı aç →</span></a>
+  </div>
+  <div class="flow">
+    <div class="card card-b"><h3>Önerilen sunum akışı (10 dakika)</h3><div class="fl">
+      <div><span><b>Panel turu:</b> Dashboard’daki canlı akış ve akıllı öneriler.</span></div>
+      <div><span><b>Kayıt:</b> Telefonda yeni üye olun, panelde anında görünsün.</span></div>
+      <div><span><b>Kampanya:</b> Sihirbazla bir kurgu yayınlayın, telefona bildirim düşsün.</span></div>
+      <div><span><b>Kasa:</b> Telefonda QR’ı açın, Kasa Modu’nda okutun, Çekirdek ve Fincan Falı.</span></div>
+      <div><span><b>Davet ve kupon:</b> Ödülleri panelden değiştirin, uygulamada güncellensin.</span></div></div></div>
+    <div class="card card-b"><h3>Demo hakkında</h3><div class="fl" style="counter-reset:none">
+      <p style="margin:0;color:var(--ink-2);font-size:14.5px">Tüm veriler örnektir (menü, müşteriler, kampanyalar). Eklenen kampanya ve kuponlar bu tarayıcıda saklanır, sayfa yenilense de kalır.</p>
+      <p style="margin:0;color:var(--ink-2);font-size:14.5px">Canlı bağlantı aynı tarayıcıdaki sekmeler arasında çalışır. Panel ve uygulamayı ayrı sekmelerde açsanız da birbirlerini görürler.</p></div>
+      <div class="note"><button class="btn btn-outline btn-sm" id="rst">Demo verilerini sıfırla</button><span id="rs"></span></div></div>
+  </div>
+</main>
+<script src="assets/data.js"></script>
+<script>
+{
+  const r = L.seeded(99), n = 25; let s = '';
+  const fd = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" rx="1.8" fill="#1E2B2A"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" rx="1.2" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx=".9" fill="#1E2B2A"/>`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if ((x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9) || (x >= 10 && x <= 14 && y >= 10 && y <= 14)) continue; if (r() > 0.5) s += `<rect x="${x + .07}" y="${y + .07}" width=".86" height=".86" rx=".25" fill="#1E2B2A"/>`; }
+  document.getElementById('qr').innerHTML = s + fd(0, 0) + fd(n - 7, 0) + fd(0, n - 7) + '<rect x="10" y="10" width="5" height="5" rx="1.4" fill="#56C7C1"/>';
+  document.getElementById('tk').innerHTML = L.art('tk', '#5A3A26', 46);
+  document.getElementById('rst').onclick = () => { L.Store.clearAll(); L.Bus.send('demo:reset', {}); document.getElementById('rs').textContent = 'Demo verileri ilk haline döndü.'; };
+}
+</script>
+</body>
+</html>
