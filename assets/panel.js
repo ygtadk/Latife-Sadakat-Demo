@@ -664,111 +664,149 @@
     $$('[data-exp]').forEach((b) => (b.onclick = () => toast('Rapor hazırlanıyor (demo)', 'download')));
   }
 
-  /* ================= KASA MODU ================= */
-  const pos = { cat: 'sicak', items: [], customer: null, done: null };
+  /* ================= QR OKUT (müşteri sorgulama) =================
+     Latife, kafenin kasa yazılımına bağlanmaz. Çalışan müşterinin QR'ını okutur, kuponlarını ve
+     geçerli kampanyaları görür, indirimi kendi kasasında uygular ve burada işaretler. */
+  const sc = { cust: null, applied: new Set(), amount: '', redeem: false, done: null, q: '', recent: [
+    { name: 'Mehmet Demir', what: '+18 Çekirdek', ts: Date.now() - 9 * 60000 },
+    { name: 'Zeynep Yıldız', what: '5 Kahveye 1 Bedava kullanıldı', ts: Date.now() - 26 * 60000 },
+    { name: 'Can Arslan', what: 'Kupon: Fincan Falı %20', ts: Date.now() - 64 * 60000 }
+  ] };
+  const couponVal = (k) => k.kind === 'percent' ? '%' + k.value + ' indirim' : k.kind === 'amount' ? k.value + ' ₺ indirim' : 'Ücretsiz ' + String(k.value || 'ürün').toLocaleLowerCase('tr-TR');
+  const memberNo = (n) => 'LTF ' + String(4821 + String(n).length * 13);
+  function custFromApp(u, wants) {
+    const rec = S.customers.find((x) => x.isApp) || {};
+    return { id: 'app_user', isApp: true, name: u.name, tier: u.tier || 'cekirdek', points: u.points || 0, birth: u.birth || '', seg: 'yeni', last: 0, visits: rec.visits || 0, joined: rec.joined || today(), phone: u.phone || '', wants: wants || null,
+      coupons: (u.coupons || []).filter((k) => !k.used).map((k) => Object.assign({ kind: 'amount', value: 0 }, S.coupons.find((x) => x.code === k.code) || {}, k)) };
+  }
+  function custFromDemo(c) {
+    return { id: c.id, isApp: !!c.isApp, name: c.name, tier: c.tier, points: c.points, birth: c.birth, seg: c.seg, last: c.last, visits: c.visits, joined: c.joined, phone: c.phone, wants: null,
+      coupons: c.coupons.filter((k) => k.status === 'active').map((k) => Object.assign({ kind: 'amount', value: 0 }, S.coupons.find((x) => x.code === k.code) || {}, k)) };
+  }
+  function campsFor(c) {
+    const d = new Date(), hr = d.getHours(), di = (d.getDay() + 6) % 7, dn = DAYS[di];
+    const isB = !!c.birth && Number(c.birth.slice(5, 7)) === d.getMonth() + 1;
+    return S.campaigns.filter((k) => k.status === 'active').filter((k) => {
+      if (k.segment && k.segment !== 'all') { if (k.segment === 'dogum') { if (!isB) return false; } else if (k.segment !== c.seg) return false; }
+      if (k.tiers && c.tier && !k.tiers.includes(c.tier)) return false;
+      return (k.rules || []).every((r) => {
+        if (r.f === 'hour') { const m = String(r.v).match(/(\d+):\d+–(\d+):/); return !m || (hr >= +m[1] && hr < +m[2]); }
+        if (r.f === 'day') { const v = String(r.v); return v.includes(dn) || (v === 'Hafta içi' && di < 5) || (v === 'Hafta sonu' && di >= 5); }
+        if (r.f === 'birthday') return isB;
+        if (r.f === 'weather') return false;
+        if (r.f === 'lastVisit') return r.op === 'gt' ? (c.last || 0) > Number(r.v) : (c.last || 0) < Number(r.v);
+        return true;
+      });
+    });
+  }
+  function earnCalc() {
+    const c = sc.cust; if (!c) return 0; const amt = Number(sc.amount) || 0;
+    const tier = S.settings.tiers.find((t) => t.id === c.tier) || S.settings.tiers[0];
+    const applied = campsFor(c).filter((k) => sc.applied.has('c:' + k.id));
+    const mult = Math.max(1, ...applied.filter((k) => k.reward && k.reward.kind === 'mult').map((k) => Number(k.reward.value) || 1));
+    const bonus = applied.filter((k) => k.reward && k.reward.kind === 'bonus').reduce((a, k) => a + (Number(k.reward.value) || 0), 0);
+    return Math.floor((amt / S.settings.earnRate) * tier.mult * mult) + (amt ? bonus : 0);
+  }
   function pPos(v) {
     v.innerHTML = `
-    <div class="ph"><div><h1>Kasa Modu</h1><p>Barista ekranı: sepeti hazırlayın, müşterinin QR’ını okutun, Çekirdek ve kampanyalar otomatik uygulansın.</p></div>
-      <div class="acts"><span class="badge ${link.online ? 't-mint' : 't-butter'}" style="height:32px;padding:0 12px"><span class="dot"></span>${link.online ? 'Demo telefon bağlı' : 'Demo telefon bağlı değil'}</span></div></div>
-    <div class="pos"><div><div class="pos-cats" id="posC"></div><div class="pos-grid" id="posG"></div></div><div class="card receipt" id="posR"></div></div>`;
-    renderPos();
+    <div class="ph"><div><h1>QR Okut</h1><p>Müşterinin QR’ını okutun; Çekirdek bakiyesini, kuponlarını ve şu an geçerli kampanyaları görün. İndirimi kendi kasa yazılımınızda uygulayıp burada işaretleyin.</p></div>
+      <div class="acts"><span class="badge ${link.online ? 't-mint' : 't-butter'}" id="qsLink" style="height:32px;padding:0 12px"><span class="dot"></span>${link.online ? 'Demo telefon bağlı' : 'Demo telefon bağlı değil'}</span></div></div>
+    <div class="qs"><div class="grid" style="align-content:start"><div class="card card-b qs-scan" id="qsL"></div><div class="card"><div class="card-h"><h3>Son okutulanlar</h3></div><div class="card-b rows" id="qsR"></div></div></div><div id="qsM"></div></div>`;
+    renderScan();
   }
-  function renderPos() {
-    if (!$('#posC')) return;
-    $('#posC').innerHTML = CATS.map((c) => `<button class="chip ${pos.cat === c.id ? 'on' : ''}" data-c="${c.id}">${c.name}</button>`).join('');
-    $('#posG').innerHTML = MENU.filter((p) => p.cat === pos.cat).map((p) => `<button class="pos-item" data-p="${p.id}"><span class="pa" style="background:${p.bg}">${art(p.art, p.c, 56)}</span><b>${h(p.name)}</b><span>${tl(p.price)}</span></button>`).join('');
-    $('#posC').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { pos.cat = b.dataset.c; renderPos(); } };
-    $('#posG').onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; pos.done = null; const it = pos.items.find((x) => x.id === b.dataset.p); if (it) it.q++; else pos.items.push({ id: b.dataset.p, q: 1 }); renderReceipt(); };
-    renderReceipt();
+  function renderScan() {
+    if (!$('#qsL')) return;
+    const waiting = link.qr && !sc.cust;
+    $('#qsL').innerHTML = `<div class="scanner" style="max-width:220px"><div class="laser"></div><span class="logo" style="width:84px;color:var(--teal);opacity:.9"></span></div>
+      <div class="qs-wait ${waiting ? 'on' : ''}">${ic(waiting ? 'phone' : 'info', 16)}<span>${waiting ? `<b>${h(link.qr.user.name)}</b> QR’ını gösteriyor${link.qr.coupon ? ' · kupon seçili' : ''}` : 'Müşteriden uygulamadaki QR’ı göstermesini isteyin.'}</span></div>
+      <button class="btn btn-primary" data-scan style="width:100%;height:46px;font-size:14.5px">${ic('scan', 18)} QR okut</button>
+      <div class="or"><span>veya üye ara</span></div>
+      <div class="input-group">${ic('search', 16)}<input class="input" id="qsQ" placeholder="İsim, telefon veya üye no" value="${h(sc.q)}" autocomplete="off"></div><div id="qsRes" class="rows"></div>`;
+    const res = () => {
+      const q = sc.q.trim().toLocaleLowerCase('tr-TR'); const box = $('#qsRes'); if (!box) return;
+      if (q.length < 2) { box.innerHTML = ''; return; }
+      const list = S.customers.filter((c) => (c.name + ' ' + c.phone + ' ' + memberNo(c.name)).toLocaleLowerCase('tr-TR').includes(q)).slice(0, 5);
+      box.innerHTML = list.map((c) => `<button class="row qs-hit" data-cid="${h(c.id)}"><span class="av" style="background:${avBg(c.name)}">${h(initials(c.name))}</span><span class="grow" style="text-align:left"><b>${h(c.name)}</b><small>${TIERN[c.tier]} · ${fmt(c.points)} Çekirdek</small></span>${ic('chevR', 16)}</button>`).join('') || '<div class="muted" style="font-size:13px;padding:8px 0">Eşleşen üye yok.</div>';
+    };
+    res();
+    $('#qsQ').oninput = (e) => { sc.q = e.target.value; res(); };
+    $('#qsL').onclick = (e) => {
+      if (e.target.closest('[data-scan]')) return scanQR();
+      const hit = e.target.closest('[data-cid]'); if (hit) { const c = S.customers.find((x) => x.id === hit.dataset.cid); startSession(c.isApp && link.user ? custFromApp(link.user) : custFromDemo(c)); }
+    };
+    $('#qsR').innerHTML = sc.recent.slice(0, 5).map((r) => `<div class="row"><span class="av" style="background:${avBg(r.name)}">${h(initials(r.name))}</span><div class="grow"><b>${h(r.name)}</b><small>${h(r.what)}</small></div><span class="tag-time">${ago(r.ts)}</span></div>`).join('');
+    renderSession();
   }
-  function calc() {
-    const lines = pos.items.map((it) => { const p = MENU.find((m) => m.id === it.id); return { p, q: it.q, sum: p.price * it.q }; });
-    const sub = lines.reduce((a, l) => a + l.sum, 0); const disc = []; const catName = (id) => (CATS.find((c) => c.id === id) || {}).name;
-    const hr = new Date().getHours(), dayIdx = (new Date().getDay() + 6) % 7, dayN = DAYS[dayIdx];
-    let mult = 1;
-    S.campaigns.filter((c) => c.status === 'active').forEach((c) => {
-      const rules = c.rules || [];
-      const okTime = rules.every((r) => r.f !== 'hour' || (() => { const m2 = String(r.v).match(/(\d+):\d+–(\d+):/); return m2 ? hr >= +m2[1] && hr < +m2[2] : true; })());
-      const okDay = rules.every((r) => r.f !== 'day' || String(r.v).includes(dayN) || (r.v === 'Hafta içi' && dayIdx < 5) || (r.v === 'Hafta sonu' && dayIdx >= 5) || (String(r.v).includes('Cmt') && dayIdx === 5) || (String(r.v).includes('Paz') && dayIdx === 6));
-      if (!okTime || !okDay) return;
-      if (rules.some((r) => ['weather', 'birthday', 'lastVisit', 'visits', 'tier'].includes(r.f))) return;
-      const prods = rules.filter((r) => r.f === 'product' && r.op === 'has').map((r) => r.v);
-      const cats = rules.filter((r) => r.f === 'cat' && r.op === 'is').map((r) => r.v);
-      const has = (n) => lines.some((l) => l.p.name === n);
-      const inCat = (l) => cats.some((cn) => cn === catName(l.p.cat) || (cn === 'Tüm kahveler' && ['sicak', 'demleme'].includes(l.p.cat)));
-      const r = c.reward || {};
-      if (c.type === 'bundle' && prods.length && prods.every(has) && r.kind === 'price') { const full = prods.reduce((a, n) => a + MENU.find((m) => m.name === n).price, 0); if (full > r.value) disc.push([c.name, full - r.value]); }
-      else if (r.kind === 'percent' && cats.length) { const base = lines.filter(inCat).reduce((a, l) => a + l.sum, 0); if (base) disc.push([c.name, Math.round((base * r.value) / 100)]); }
-      else if (r.kind === 'percent' && prods.length && rules.every((x) => x.f !== 'product' || x.op === 'in')) { }
-      else if (r.kind === 'bogo' && r.x && cats.length) { const units = lines.filter(inCat).flatMap((l) => Array(l.q).fill(l.p.price)).sort((a, b) => a - b); const free = Math.floor(units.length / r.x) * (r.x - r.y); if (free > 0) disc.push([c.name, units.slice(0, free).reduce((a, b) => a + b, 0)]); }
-      else if (r.kind === 'mult' && (!cats.length || lines.some(inCat))) mult = Math.max(mult, Number(r.value) || 1);
-    });
-    const cp = link.qr && link.qr.coupon && pos.customer && pos.customer.isApp ? link.qr.coupon : null;
-    if (cp && sub) {
-      let val = 0;
-      if (cp.kind === 'amount') val = Number(cp.value) || 0;
-      else if (cp.kind === 'percent') { const t = lines.filter((l) => l.p.cat === 'tatli'); val = Math.round(((t.length ? t.reduce((a, l) => a + l.sum, 0) : sub) * Number(cp.value)) / 100); }
-      else { const name = String(cp.value || ''); const match = lines.find((l) => l.p.name === name) || lines.slice().sort((a, b) => a.p.price - b.p.price)[0]; val = match ? match.p.price : 0; }
-      disc.push(['Kupon: ' + (cp.name || cp.code), Math.min(val, sub)]);
-    }
-    const discount = Math.min(sub, disc.reduce((a, d) => a + d[1], 0)); const total = sub - discount;
-    const tier = (S.settings.tiers.find((t) => t.id === (pos.customer && pos.customer.tier)) || S.settings.tiers[0]);
-    const earn = pos.customer ? Math.floor((total / S.settings.earnRate) * tier.mult * mult) : 0;
-    return { lines, sub, disc, discount, total, earn, mult, tier, cp };
-  }
-  function renderReceipt() {
-    const r = $('#posR'); if (!r) return; const c = calc(); const cu = pos.customer;
-    if (pos.done) {
-      r.innerHTML = `<div style="padding:28px 22px;text-align:center"><div style="width:64px;height:64px;border-radius:50%;margin:0 auto;background:var(--mint);color:var(--teal-700);display:grid;place-items:center">${ic('check', 32)}</div>
-        <h3 style="margin:14px 0 4px;font-size:20px">Ödeme tamamlandı</h3><p class="muted" style="margin:0">${h(pos.done.name)} · ${tl(pos.done.total)}</p>
-        <div style="margin:18px 0;padding:16px;border-radius:16px;background:var(--butter-soft)"><div style="font-size:30px;font-weight:800;color:var(--butter-ink)">+${fmt(pos.done.earn)} Çekirdek</div><small style="color:var(--butter-ink)">${pos.done.isApp ? 'Müşterinin telefonuna anında yansıdı, Fincan Falı hakkı açıldı' : 'Müşteri hesabına eklendi'}</small></div>
-        <button class="btn btn-primary" data-new style="width:100%">${ic('plus', 16)} Yeni satış</button></div>`;
-      r.querySelector('[data-new]').onclick = () => { pos.done = null; pos.items = []; pos.customer = null; renderReceipt(); };
+  function startSession(c) { sc.cust = c; sc.applied = new Set(); sc.amount = ''; sc.redeem = false; sc.done = null; if (c.wants) sc.applied.add('k:' + c.wants.code); renderScan(); }
+  function renderSession() {
+    const m = $('#qsM'); if (!m) return; const c = sc.cust;
+    if (sc.done) {
+      const d = sc.done;
+      m.innerHTML = `<div class="card qs-done"><div style="width:68px;height:68px;border-radius:50%;margin:0 auto;background:var(--mint);color:var(--teal-700);display:grid;place-items:center">${ic('check', 34)}</div>
+        <h2>İşlem kaydedildi</h2><p class="muted">${h(d.name)}${d.isApp ? ' · müşterinin telefonuna anında yansıdı' : ''}</p>
+        <div class="sumlist" style="text-align:left;margin:18px 0">${d.discounts.map((x) => `<div><span>Kasada uygulanan</span><b>${h(x)}</b></div>`).join('')}${d.amt ? `<div><span>Fiş tutarı</span><b>${tl(d.amt)}</b></div>` : ''}<div><span>Yüklenen Çekirdek</span><b style="color:var(--teal-700)">+${fmt(d.earn)}</b></div>${d.redeem ? `<div><span>Harcanan Çekirdek</span><b style="color:var(--peach-ink)">−${fmt(d.redeem)}</b></div>` : ''}</div>
+        ${d.earn > 0 && d.isApp ? `<div class="rule-sum" style="margin-bottom:16px">${ic('coffee', 15)} Müşterinin Fincan Falı hakkı açıldı.</div>` : ''}
+        <button class="btn btn-primary" data-new style="height:46px;width:100%">${ic('scan', 17)} Yeni müşteri okut</button></div>`;
+      m.querySelector('[data-new]').onclick = () => { sc.done = null; sc.cust = null; renderScan(); };
       return;
     }
-    const waiting = link.qr && !cu;
-    r.innerHTML = `<div class="card-h" style="padding-bottom:4px"><h3>Sipariş</h3>${pos.items.length ? `<button class="btn btn-ghost btn-sm" data-clear>${ic('trash', 14)} Temizle</button>` : ''}</div>
-      <div class="rc-cust ${cu ? 'ok' : waiting ? 'wait' : ''}">${cu ? `<span class="av" style="background:#fff">${h(initials(cu.name))}</span><div style="flex:1"><b>${h(cu.name)}</b><br><small class="muted">${TIERN[cu.tier] || 'Çekirdek'} · ${fmt(cu.points)} Çekirdek${cu.isApp ? ' · uygulama' : ''}</small></div><button class="btn btn-ghost btn-sm btn-icon" data-unc aria-label="Müşteriyi kaldır">${ic('x', 15)}</button>`
-        : `<span class="k-ic" style="background:${waiting ? '#fff' : 'var(--mint)'};color:var(--teal-800);width:40px;height:40px;border-radius:12px;display:grid;place-items:center">${ic('qr', 20)}</span><div style="flex:1"><b>${waiting ? h(link.qr.user.name) + ' QR’ını gösteriyor' : 'Müşteri tanımlanmadı'}</b><br><small class="muted">${waiting ? (link.qr.coupon ? 'Kupon: ' + h(link.qr.coupon.name) : 'Puan kazanmak için') : 'Uygulamadaki QR’ı okutun'}</small></div><button class="btn btn-primary btn-sm" data-scan>${ic('scan', 15)} Okut</button>`}</div>
-      <div class="rc-items">${c.lines.map((l) => `<div class="rc-it"><span style="flex:1"><b style="font-weight:600">${h(l.p.name)}</b><br><small class="muted">${tl(l.p.price)}</small></span><span class="qty"><button data-dec="${l.p.id}" aria-label="Azalt">${ic('minus', 13)}</button><span>${l.q}</span><button data-inc="${l.p.id}" aria-label="Artır">${ic('plus', 13)}</button></span><b style="width:70px;text-align:right">${tl(l.sum)}</b></div>`).join('') || '<div class="empty" style="padding:24px 10px">Soldan ürün ekleyin</div>'}</div>
-      ${c.disc.map((d) => `<div class="rc-camp">${ic('sparkles', 15)}<span style="flex:1">${h(d[0])}</span><b>−${tl(d[1])}</b></div>`).join('')}
-      ${c.mult > 1 ? `<div class="rc-camp">${ic('zap', 15)}<span style="flex:1">Çekirdek çarpanı aktif</span><b>${String(c.mult).replace('.', ',')}×</b></div>` : ''}
-      <div class="rc-tot"><div><span class="muted">Ara toplam</span><span>${tl(c.sub)}</span></div>${c.discount ? `<div><span class="muted">İndirim</span><span>−${tl(c.discount)}</span></div>` : ''}
-        <div class="t"><span>Toplam</span><span>${tl(c.total)}</span></div>
-        <div class="earn"><span>${ic('sparkles', 14)} Kazanılacak</span><span>${cu ? '+' + fmt(c.earn) + ' Çekirdek' : 'Müşteri okutulunca'}</span></div>
-        <button class="btn btn-primary" data-pay style="height:46px;margin-top:8px;font-size:15px" ${pos.items.length ? '' : 'disabled'}>${ic('check', 18)} Ödemeyi tamamla</button></div>`;
-    r.onclick = (e) => {
+    if (!c) {
+      m.innerHTML = `<div class="card qs-empty"><div class="qs-ill">${art('hot', '#C08A5B', 88)}<span class="qs-q">${ic('qr', 26)}</span></div><h2>Müşteri bekleniyor</h2><p class="muted">QR okutulduğunda müşterinin bilgileri, kuponları ve geçerli kampanyaları burada görünür.</p>
+        <div class="qs-steps">${[['qr', 'QR’ı okutun', 'Müşteri uygulamadaki kodunu gösterir'], ['ticket', 'İndirimleri görün', 'Kuponlar ve o anda geçerli kampanyalar'], ['check', 'Kasanızda uygulayın', 'Burada işaretleyin, fiş tutarıyla Çekirdek yükleyin']].map(([i, a, b], n) => `<div><span class="n">${n + 1}</span>${tIc(['mint', 'butter', 'lav'][n], i)}<b>${a}</b><small>${b}</small></div>`).join('')}</div>
+        <div class="rule-sum" style="text-align:left;display:flex;gap:10px">${ic('info', 18)}<span>Latife kasa yazılımınıza bağlanmadan çalışır. İndirimleri kendi kasanızda manuel uygularsınız; burada yaptığınız işaretleme müşterinin hesabına ve raporlara işlenir.</span></div></div>`;
+      return;
+    }
+    const camps = campsFor(c), fd = S.settings.freeDrinkAt, earn = earnCalc(), isB = !!c.birth && Number(c.birth.slice(5, 7)) === new Date().getMonth() + 1;
+    const nApplied = [...sc.applied].length + (sc.redeem ? 1 : 0);
+    const tgl = (key, on) => `<button class="btn btn-sm ${on ? 'btn-primary' : 'btn-outline'} qs-tg" data-tg="${h(key)}">${ic(on ? 'check' : 'plus', 14)} ${on ? 'Uygulandı' : 'Kasada uyguladım'}</button>`;
+    m.innerHTML = `<div class="grid" style="align-content:start">
+      <div class="card qs-prof"><div class="qs-ph"><span class="av">${h(initials(c.name))}</span><div style="flex:1;min-width:0"><h2>${h(c.name)}</h2><div class="qs-badges"><span class="badge" style="background:rgba(255,255,255,.22);color:#fff">${ic('award', 12)} ${TIERN[c.tier] || 'Çekirdek'}</span>${c.isApp ? '<span class="badge" style="background:#fff;color:var(--teal-800)"><span class="dot"></span>Canlı</span>' : ''}${isB ? `<span class="badge" style="background:var(--butter);color:var(--butter-ink)">${ic('cake', 12)} Doğum ayı</span>` : ''}</div><small>${memberNo(c.name)}${c.phone && c.phone !== '—' ? ' · ' + h(c.phone) : ''}</small></div>
+          <div class="qs-pts"><small>Çekirdek</small><b>${fmt(c.points)} ${L.bean(24, 'rgba(15,76,73,.45)')}</b></div><button class="btn btn-icon qs-x" data-end aria-label="Oturumu kapat">${ic('x')}</button></div>
+        <div class="qs-stats"><div><b>${fmt(c.visits || 0)}</b><small>Ziyaret</small></div><div><b>${c.last === 0 ? 'Bugün' : (c.last || 0) + ' gün önce'}</b><small>Son ziyaret</small></div><div><b>${trDate(c.joined)}</b><small>Üyelik</small></div></div></div>
+      ${c.wants ? `<div class="rule-sum" style="display:flex;gap:10px;align-items:center">${ic('phone', 18)}<span>Müşteri uygulamada <b>${h(c.wants.name)}</b> kuponunu seçti.</span></div>` : ''}
+      <div class="card"><div class="card-h"><h3>Kuponları</h3><span class="badge t-grey">${c.coupons.length} aktif</span></div><div class="card-b grid" style="gap:8px">
+        ${c.coupons.map((k) => { const on = sc.applied.has('k:' + k.code); return `<div class="ticket ${on ? 'on' : ''} ${c.wants && c.wants.code === k.code ? 'want' : ''}">${ic('ticket', 20)}<div style="flex:1;min-width:0"><b style="font-size:14px">${h(k.name)}</b><br><small class="muted">${h(couponVal(k))} · <code>${h(k.code)}</code></small></div>${tgl('k:' + k.code, on)}</div>`; }).join('') || '<div class="muted" style="font-size:13px">Kullanılabilir kuponu yok.</div>'}</div></div>
+      <div class="card"><div class="card-h"><h3>Şu an geçerli kampanyalar</h3><span class="muted" style="font-size:12px">bu müşteri için</span></div><div class="card-b grid" style="gap:8px">
+        ${camps.map((k) => { const t = TYPES[k.type] || TYPES.percent, on = sc.applied.has('c:' + k.id); return `<div class="qs-camp ${on ? 'on' : ''}"><span class="f-ic" style="width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:${TONE[t.tone][0]};color:${TONE[t.tone][1]}">${ic(t.icon, 18)}</span><div style="flex:1;min-width:0"><b>${h(k.name)}</b><small>Kasada uygulayın: <b style="color:var(--ink)">${h(rewardText(k.reward))}</b>${(k.rules || []).length ? ' · ' + h(k.rules.map(ruleText).join(', ')) : ''}</small></div>${tgl('c:' + k.id, on)}</div>`; }).join('') || '<div class="muted" style="font-size:13px">Bu müşteri için şu an geçerli kampanya yok.</div>'}</div></div>
+      ${c.points >= fd ? `<div class="card card-b qs-reward ${sc.redeem ? 'on' : ''}">${tIc('butter', 'gift')}<div style="flex:1"><b>Ücretsiz içecek hakkı var</b><br><small class="muted">${fmt(fd)} Çekirdek karşılığında bir içecek ikram edebilirsiniz.</small></div><button class="btn btn-sm ${sc.redeem ? 'btn-primary' : 'btn-outline'}" data-redeem>${ic(sc.redeem ? 'check' : 'gift', 14)} ${sc.redeem ? 'Kullanıldı (−' + fmt(fd) + ')' : 'Ödülü kullan'}</button></div>` : ''}
+      <div class="card"><div class="card-h"><h3>Çekirdek yükle</h3><span class="muted" style="font-size:12px">fiş tutarına göre</span></div><div class="card-b two" style="align-items:end">
+        <div class="field"><label for="qsAmt">Fiş tutarı (indirimler düşüldükten sonra)</label><div class="input-group"><input class="input" id="qsAmt" type="number" min="0" inputmode="decimal" placeholder="ör. 349" value="${h(sc.amount)}" style="padding-right:40px"><span class="suffix">₺</span></div></div>
+        <div class="qs-earn"><b id="qsEarn">+${fmt(earn)}</b> ${L.bean(18, '#EAF7F6')}<small>${S.settings.earnRate} ₺ = 1 Çekirdek · ${TIERN[c.tier] || 'Çekirdek'} ${String((S.settings.tiers.find((t) => t.id === c.tier) || { mult: 1 }).mult).replace('.', ',')}×</small></div></div></div>
+      <div class="card qs-foot"><span class="grow" id="qsSum">${nApplied ? nApplied + ' indirim işaretlendi' : 'Henüz indirim işaretlenmedi'} · +${fmt(earn)} Çekirdek</span><button class="btn btn-ghost" data-end>Vazgeç</button><button class="btn btn-primary" data-done style="height:44px">${ic('check', 17)} İşlemi tamamla</button></div>
+    </div>`;
+    $('#qsAmt').oninput = (e) => { sc.amount = e.target.value; const n = earnCalc(); $('#qsEarn').textContent = '+' + fmt(n); $('#qsSum').textContent = ([...sc.applied].length + (sc.redeem ? 1 : 0) ? ([...sc.applied].length + (sc.redeem ? 1 : 0)) + ' indirim işaretlendi' : 'Henüz indirim işaretlenmedi') + ' · +' + fmt(n) + ' Çekirdek'; };
+    m.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.clear !== undefined) { pos.items = []; renderReceipt(); }
-      if (b.dataset.inc) { pos.items.find((x) => x.id === b.dataset.inc).q++; renderReceipt(); }
-      if (b.dataset.dec) { const it = pos.items.find((x) => x.id === b.dataset.dec); it.q--; if (!it.q) pos.items = pos.items.filter((x) => x !== it); renderReceipt(); }
-      if (b.dataset.unc !== undefined) { pos.customer = null; renderReceipt(); }
-      if (b.dataset.scan !== undefined) scanQR();
-      if (b.dataset.pay !== undefined) pay();
+      if (b.dataset.tg) { const k = b.dataset.tg; sc.applied.has(k) ? sc.applied.delete(k) : sc.applied.add(k); renderSession(); }
+      if (b.dataset.redeem !== undefined) { sc.redeem = !sc.redeem; renderSession(); }
+      if (b.dataset.end !== undefined) { sc.cust = null; renderScan(); }
+      if (b.dataset.done !== undefined) completeScan();
     };
   }
   function scanQR() {
-    const m = modal(`<div class="m-h"><div><h2>QR okutuluyor</h2><p>${link.qr ? 'Demo telefondaki QR algılandı…' : 'Demo telefon bağlı değil, örnek müşteri kullanılacak.'}</p></div></div>
+    const m = modal(`<div class="m-h"><div><h2>QR okutuluyor</h2><p>${link.qr ? 'Demo telefondaki QR algılandı…' : 'Demo telefon bağlı değil, örnek bir müşteri gösterilecek.'}</p></div></div>
       <div class="m-b"><div class="scanner"><div class="laser"></div><svg class="qrbox" viewBox="0 0 10 10">${Array.from({ length: 100 }, (_, i) => (Math.sin(i * 7.3) > 0.1 || [0, 1, 2, 10, 12, 20, 21, 22, 7, 8, 9, 17, 19, 27, 28, 29, 70, 71, 72, 80, 82, 90, 91, 92].includes(i)) ? `<rect x="${i % 10}" y="${Math.floor(i / 10)}" width=".92" height=".92" rx=".15" fill="#fff"/>` : '').join('')}</svg></div></div>`);
     m.el.style.width = 'min(380px,100%)';
     setTimeout(() => {
       m.close();
-      if (link.qr) { const u = link.qr.user; pos.customer = { id: 'app', name: u.name, tier: u.tier || 'cekirdek', points: u.points || 0, isApp: true }; Bus.send('pos:scanned', {}); }
-      else { const c = S.customers[0]; pos.customer = { id: c.id, name: c.name, tier: c.tier, points: c.points, isApp: false }; }
-      renderReceipt(); toast(pos.customer.name + ' tanımlandı', 'scan');
-    }, 1500);
+      if (link.qr) { startSession(custFromApp(link.qr.user, link.qr.coupon)); Bus.send('pos:scanned', {}); }
+      else startSession(custFromDemo(S.customers.find((x) => !x.isApp) || S.customers[0]));
+      toast(sc.cust.name + ' tanımlandı', 'scan');
+    }, 1400);
   }
-  function pay() {
-    const c = calc(); const cu = pos.customer;
-    if (!cu) { toast('Önce müşterinin QR’ını okutun', 'qr'); return; }
-    const items = c.lines.map((l) => (l.q > 1 ? l.q + ' × ' : '') + l.p.name);
-    if (cu.isApp) {
-      Bus.send('checkout', { earn: c.earn, total: c.total, items, discounts: c.disc.map((d) => d[0]), coupon: c.cp ? c.cp.code : null });
-      let rec = S.customers.find((x) => x.isApp); if (rec) { rec.points += c.earn; rec.visits++; rec.spend += c.total; rec.last = 0; save('customers'); }
-    } else { const rec = S.customers.find((x) => x.id === cu.id); if (rec) { rec.points += c.earn; rec.visits++; rec.spend += c.total; rec.last = 0; save('customers'); } }
-    addFeed('earn', `${shortName(cu.name)} ${items.slice(0, 2).join(', ')} ile ${c.earn} Çekirdek kazandı`);
-    if (c.disc.length) addFeed('redeem', `${shortName(cu.name)}: ${c.disc.map((d) => d[0]).join(', ')} uygulandı`);
-    pos.done = { name: cu.name, total: c.total, earn: c.earn, isApp: cu.isApp }; link.qr = null; renderReceipt();
+  function completeScan() {
+    const c = sc.cust, amt = Number(sc.amount) || 0, earn = earnCalc(), redeem = sc.redeem ? S.settings.freeDrinkAt : 0;
+    const usedK = c.coupons.filter((k) => sc.applied.has('k:' + k.code)), usedC = campsFor(c).filter((k) => sc.applied.has('c:' + k.id));
+    if (!amt && !usedK.length && !usedC.length && !redeem) { toast('Kaydedilecek işlem yok: indirim işaretleyin ya da fiş tutarı girin', 'info'); return; }
+    const discounts = usedK.map((k) => 'Kupon: ' + k.name).concat(usedC.map((k) => k.name), redeem ? ['Ücretsiz içecek ödülü'] : []);
+    if (c.isApp) Bus.send('checkout', { earn, total: amt, items: amt ? ['Kasa fişi'] : [], discounts, coupons: usedK.map((k) => k.code), redeem });
+    const rec = S.customers.find((x) => (c.isApp ? x.isApp : x.id === c.id));
+    if (rec) { rec.points = Math.max(0, rec.points + earn - redeem); rec.visits++; rec.spend += amt; rec.last = 0; rec.coupons.forEach((k) => { if (usedK.some((u) => u.code === k.code)) k.status = 'used'; }); save('customers'); }
+    if (usedC.length) { usedC.forEach((k) => { const x = S.campaigns.find((y) => y.id === k.id); if (x) { x.used = (x.used || 0) + 1; x.revenue = (x.revenue || 0) + amt; } }); save('campaigns'); }
+    if (earn) addFeed('earn', `${shortName(c.name)} ${tl(amt)} fiş ile ${earn} Çekirdek kazandı`);
+    if (discounts.length) addFeed('redeem', `${shortName(c.name)}: ${discounts.join(', ')} kasada uygulandı`);
+    sc.recent.unshift({ name: c.name, what: [earn ? '+' + earn + ' Çekirdek' : '', discounts.join(', ')].filter(Boolean).join(' · '), ts: Date.now() });
+    sc.done = { name: c.name, earn, amt, discounts, redeem, isApp: c.isApp }; link.qr = null; renderScan();
   }
 
   /* ================= AYARLAR ================= */
@@ -804,14 +842,15 @@
       b.innerHTML = `<div class="card"><div class="card-h"><h3>Fincan Falı mini oyunu</h3><label class="switch"><input type="checkbox" id="fOn" ${st.fal.enabled ? 'checked' : ''}><span></span></label></div><div class="card-b grid" style="gap:14px">
         <p class="muted" style="margin:0;font-size:13.5px">Her alışverişten sonra müşteri uygulamada “fincanını kapatır”, telvede bir fal ve sürpriz bir ödül çıkar. Ödül olasılıklarını aşağıdan ayarlayın.</p>
         ${st.fal.rewards.map((r, i) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 56px;gap:14px;align-items:center"><input class="input" data-fr="${i}" data-ff="label" value="${h(r.label)}"><input class="range" type="range" min="0" max="60" data-fr="${i}" data-ff="w" value="${r.w}"><b class="num" id="fw${i}">%${Math.round((r.w / tw) * 100)}</b></div>`).join('')}
-        <div class="two"><div class="field"><label>Fal hakkı</label><select class="select"><option>Her alışverişte 1 hak</option><option>Günde 1 hak</option><option>Yalnızca Türk kahvesi siparişinde</option></select></div><div class="field"><label>Ödül geçerliliği</label><select class="select"><option>7 gün</option><option>14 gün</option><option>30 gün</option></select></div></div></div></div>${saveBtn}`;
+        <div class="two"><div class="field"><label>Fal hakkı</label><select class="select"><option>Her alışverişte 1 hak</option><option>Günde 1 hak</option><option>Yalnızca Türk kahvesi siparişinde</option></select></div><div class="field"><label>Ödül geçerliliği</label><select class="select"><option>7 gün</option><option>14 gün</option><option>30 gün</option></select></div></div></div></div>
+      <div class="card"><div class="card-h"><h3>Fal metinleri</h3><button class="btn btn-soft btn-sm" data-falnew>${ic('plus', 14)} Yeni fal metni</button></div><div class="card-b rows">${L.FORTUNES.map((f) => `<div class="row" style="align-items:flex-start">${tIc('latte', 'coffee', 16)}<div class="grow"><b>${h(f.title)}</b><small>${h(f.sym.map((x) => x[1]).join(' · '))} — ${h(f.text.split(';')[0])}…</small></div><span class="badge t-grey">Aktif</span></div>`).join('')}</div></div>${saveBtn}`;
     }
     if (setTab === 'kullanici') b.innerHTML = `<div class="card tbl-w"><div class="card-h" style="padding-bottom:12px"><h3>Panel kullanıcıları</h3><button class="btn btn-primary btn-sm" data-inv>${ic('userPlus', 15)} Kullanıcı davet et</button></div><table class="tbl"><thead><tr><th>Kullanıcı</th><th>Rol</th><th>Durum</th><th>Son giriş</th><th></th></tr></thead><tbody>
         ${S.staff.map((u) => `<tr data-id="${u.id}"><td><div class="who"><span class="av" style="background:${avBg(u.name)}">${h(initials(u.name))}</span><div><b>${h(u.name)}</b><small>${h(u.email)}</small></div></div></td><td><select class="select" data-role style="height:34px;width:150px">${L.ROLES.map((r) => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></td><td><span class="badge ${u.status === 'Aktif' ? 't-mint' : 't-butter'}">${h(u.status)}</span></td><td class="muted">${h(u.last)}</td><td>${u.id === 's1' ? '' : `<button class="btn btn-ghost btn-sm btn-icon" data-rm aria-label="Kaldır">${ic('trash', 15)}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
-    if (setTab === 'izin') b.innerHTML = `<div class="grid g4">${[['Yönetici', 'Her şeye tam erişim', 'lav'], ['Şube Müdürü', 'Şube operasyonu ve kampanyalar', 'butter'], ['Pazarlama', 'Kampanya, bildirim, rapor', 'sky'], ['Barista', 'Kasa modu ve QR okutma', 'latte']].map(([a, b2, t]) => `<div class="card kpi" style="padding:14px">${tIc(t, 'shield', 16)}<div class="k-l" style="color:var(--ink);font-size:14px;font-weight:700">${a}</div><small class="muted">${b2}</small></div>`).join('')}</div>
+    if (setTab === 'izin') b.innerHTML = `<div class="grid g4">${[['Yönetici', 'Her şeye tam erişim', 'lav'], ['Şube Müdürü', 'Şube operasyonu ve kampanyalar', 'butter'], ['Pazarlama', 'Kampanya, bildirim, rapor', 'sky'], ['Barista', 'QR okutma ve indirim işaretleme', 'latte']].map(([a, b2, t]) => `<div class="card kpi" style="padding:14px">${tIc(t, 'shield', 16)}<div class="k-l" style="color:var(--ink);font-size:14px;font-weight:700">${a}</div><small class="muted">${b2}</small></div>`).join('')}</div>
       <div class="card tbl-w"><table class="tbl perm"><thead><tr><th>İzin</th>${L.ROLES.map((r) => `<th>${r}</th>`).join('')}</tr></thead><tbody>
         ${S.perms.map((g, gi) => `<tr class="grp"><td colspan="5">${g.g}</td></tr>` + g.items.map((it, ii) => `<tr><td>${h(it[0])}</td>${it[1].map((on, ri) => `<td><input type="checkbox" class="cbx" data-pg="${gi}" data-pi="${ii}" data-pr="${ri}" ${on ? 'checked' : ''} ${ri === 0 ? 'disabled' : ''} aria-label="${h(it[0])} · ${L.ROLES[ri]}"></td>`).join('')}</tr>`).join('')).join('')}</tbody></table></div>${saveBtn}`;
-    if (setTab === 'entegrasyon') b.innerHTML = `<div class="grid g2">${[['POS / kasa sistemi', 'Satışlar ve fişler otomatik eşleşir', 'box', 'mint', true], ['SMS sağlayıcı', 'Doğrulama kodu ve SMS kampanyaları', 'phone', 'sky', true], ['E-posta', 'Hoş geldin ve doğum günü e-postaları', 'mail', 'butter', false], ['WhatsApp Business', 'Davet ve kupon paylaşımı', 'send', 'mint', false], ['Hava durumu servisi', 'Hava koşuluna bağlı kampanyalar için', 'sparkles', 'lav', true], ['Google Yorumları', 'Ziyaret sonrası yorum isteği', 'star', 'peach', false]].map(([a, b2, i, t, on]) => `<div class="card integ"><span class="i-ic" style="background:${TONE[t][0]};color:${TONE[t][1]}">${ic(i, 20)}</span><div style="flex:1"><b>${a}</b><small>${b2}</small><div style="margin-top:10px">${on ? `<span class="badge t-mint"><span class="dot"></span>Bağlı</span>` : `<button class="btn btn-outline btn-sm" data-con="${h(a)}">${ic('link', 14)} Bağla</button>`}</div></div></div>`).join('')}</div>`;
+    if (setTab === 'entegrasyon') b.innerHTML = `<div class="grid g2">${[['Kasa yazılımı entegrasyonu', 'İleride: fiş tutarı ve indirimler kasadan otomatik aktarılır', 'box', 'mint', 'plan'], ['SMS sağlayıcı', 'Doğrulama kodu ve SMS kampanyaları', 'phone', 'sky', true], ['E-posta', 'Hoş geldin ve doğum günü e-postaları', 'mail', 'butter', false], ['WhatsApp Business', 'Davet ve kupon paylaşımı', 'send', 'mint', false], ['Hava durumu servisi', 'Hava koşuluna bağlı kampanyalar için', 'sparkles', 'lav', true], ['Google Yorumları', 'Ziyaret sonrası yorum isteği', 'star', 'peach', false]].map(([a, b2, i, t, on]) => `<div class="card integ"><span class="i-ic" style="background:${TONE[t][0]};color:${TONE[t][1]}">${ic(i, 20)}</span><div style="flex:1"><b>${a}</b><small>${b2}</small><div style="margin-top:10px">${on === 'plan' ? `<span class="badge t-sky">Yol haritasında</span>` : on ? `<span class="badge t-mint"><span class="dot"></span>Bağlı</span>` : `<button class="btn btn-outline btn-sm" data-con="${h(a)}">${ic('link', 14)} Bağla</button>`}</div></div></div>`).join('')}</div>`;
 
     const ex = () => { const e = $('#stEx'); if (e) e.innerHTML = `<b>Örnek:</b> 175 ₺’lik bir Latte <b>${Math.floor(175 / st.earnRate)} Çekirdek</b> kazandırır. ${st.freeDrinkAt} Çekirdek biriktiren müşteri ücretsiz içecek alır; bu yaklaşık <b>${Math.ceil(st.freeDrinkAt / Math.floor(175 / st.earnRate))} latte</b> demek (≈ %${Math.round((st.pointValue / st.earnRate) * 100)} geri kazanım).`; };
     ex();
@@ -827,6 +866,7 @@
     b.onclick = (e) => {
       const x = e.target.closest('button'); if (!x) return;
       if (x.dataset.save !== undefined) { save('settings'); Bus.send('settings', st); toast('Ayarlar kaydedildi' + (link.online ? ' ve uygulamaya yansıdı' : ''), 'check'); }
+      if (x.dataset.falnew !== undefined) toast('Fal metni editörü (demo): semboller, yorum, gönül, iş ve şans satırları', 'edit');
       if (x.dataset.con) toast(x.dataset.con + ' bağlantı sihirbazı (demo)', 'link');
       if (x.dataset.rm !== undefined) { const u = S.staff.find((y) => y.id === x.closest('tr').dataset.id); confirmBox('Kullanıcı kaldırılsın mı?', `${u.name} panele erişemeyecek.`, 'Kaldır', () => { S.staff = S.staff.filter((y) => y !== u); save('staff'); renderSet(); toast('Kullanıcı kaldırıldı', 'trash'); }); }
       if (x.dataset.inv !== undefined) {
@@ -849,8 +889,8 @@
       <div class="cmdk-list" id="ckL"></div>
       <div class="cmdk-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> gezin</span><span><kbd>Enter</kbd> aç</span><span><kbd>Ctrl</kbd> <kbd>K</kbd> her yerden</span></div>`, { cls: 'cmdk', wrap: 'cmdk-ov' });
     const inp = $('#ck', m.el); setTimeout(() => inp.focus(), 30);
-    const pages = [['Dashboard', 'dashboard', 'home'], ['Kampanyalar', 'kampanyalar', 'megaphone'], ['Müşteriler', 'musteriler', 'users'], ['Davet Programı', 'davet', 'share'], ['Bildirimler', 'bildirimler', 'bell'], ['Raporlar', 'raporlar', 'chart'], ['Kasa Modu', 'kasa', 'scan'], ['Sistem Ayarları', 'ayarlar', 'sliders']];
-    const acts = [['Yeni kampanya oluştur', 'plus', () => openWizard()], ['Kampanya şablonlarına göz at', 'grid', () => { location.hash = '#kampanyalar'; setTimeout(openTemplates, 50); }], ['Bildirim gönder', 'send', () => (location.hash = '#bildirimler')], ['Yeni kupon oluştur', 'ticket', () => { custTab = 'coupons'; location.hash = '#musteriler'; if (cur === 'musteriler') pCust(view); setTimeout(newCoupon, 60); }], ['Kasada QR okut', 'scan', () => (location.hash = '#kasa')], ['Risk altındaki müşterileri göster', 'heart', () => { custTab = 'list'; custSeg = 'risk'; location.hash = '#musteriler'; if (cur === 'musteriler') pCust(view); }], ['Kullanıcı davet et', 'userPlus', () => { setTab = 'kullanici'; location.hash = '#ayarlar'; if (cur === 'ayarlar') pSettings(view); }]];
+    const pages = [['Dashboard', 'dashboard', 'home'], ['Kampanyalar', 'kampanyalar', 'megaphone'], ['Müşteriler', 'musteriler', 'users'], ['Davet Programı', 'davet', 'share'], ['Bildirimler', 'bildirimler', 'bell'], ['Raporlar', 'raporlar', 'chart'], ['QR Okut', 'kasa', 'scan'], ['Sistem Ayarları', 'ayarlar', 'sliders']];
+    const acts = [['Yeni kampanya oluştur', 'plus', () => openWizard()], ['Kampanya şablonlarına göz at', 'grid', () => { location.hash = '#kampanyalar'; setTimeout(openTemplates, 50); }], ['Bildirim gönder', 'send', () => (location.hash = '#bildirimler')], ['Yeni kupon oluştur', 'ticket', () => { custTab = 'coupons'; location.hash = '#musteriler'; if (cur === 'musteriler') pCust(view); setTimeout(newCoupon, 60); }], ['Müşteri QR’ı okut', 'scan', () => (location.hash = '#kasa')], ['Risk altındaki müşterileri göster', 'heart', () => { custTab = 'list'; custSeg = 'risk'; location.hash = '#musteriler'; if (cur === 'musteriler') pCust(view); }], ['Kullanıcı davet et', 'userPlus', () => { setTab = 'kullanici'; location.hash = '#ayarlar'; if (cur === 'ayarlar') pSettings(view); }]];
     function build() {
       const q = inp.value.trim().toLocaleLowerCase('tr-TR'); const mt = (s) => !q || s.toLocaleLowerCase('tr-TR').includes(q); items = []; let html = '';
       const grp = (key, title, list) => { if ((filter === 'all' || filter === key) && list.length) { html += `<div class="cmdk-g">${title}</div>`; list.forEach((x) => { html += `<button class="cmdk-it" data-i="${items.length}"><span class="ci">${ic(x.ic, 16)}</span><span>${x.html}</span><small>${x.hint || ''}</small></button>`; items.push(x.fn); }); } };
@@ -882,7 +922,7 @@
     link.online = on; if (user) link.user = user;
     const lb = $('#linkbox'); lb.classList.toggle('on', on);
     lb.innerHTML = `<i></i><span>${on ? 'Demo telefon bağlı' + (link.user ? '<br><small style="font-weight:500">' + h(link.user.name) + ' · ' + fmt(link.user.points || 0) + ' Çekirdek</small>' : '<br><small style="font-weight:500">Kayıt bekleniyor</small>') : 'Demo telefon bağlı değil<br><small style="font-weight:500">Sunum Modu’nda yan yana açın</small>'}</span>`;
-    if (cur === 'kasa') { const bd = $('.ph .badge'); if (bd) { bd.className = 'badge ' + (on ? 't-mint' : 't-butter'); bd.innerHTML = `<span class="dot"></span>${on ? 'Demo telefon bağlı' : 'Demo telefon bağlı değil'}`; bd.style.cssText = 'height:32px;padding:0 12px'; } }
+    if (cur === 'kasa') { const bd = $('#qsLink'); if (bd) { bd.className = 'badge ' + (on ? 't-mint' : 't-butter'); bd.innerHTML = `<span class="dot"></span>${on ? 'Demo telefon bağlı' : 'Demo telefon bağlı değil'}`; } }
   }
   function upsertAppCustomer(u) {
     if (!u) return; let c = S.customers.find((x) => x.isApp);
@@ -891,7 +931,7 @@
     save('customers');
   }
   Bus.on('app:hello', (p) => { setLink(true, p && p.user); if (p && p.user) upsertAppCustomer(p.user); });
-  Bus.on('app:bye', () => { setLink(false); link.qr = null; if (cur === 'kasa') renderReceipt(); });
+  Bus.on('app:bye', () => { setLink(false); link.qr = null; if (cur === 'kasa') renderScan(); });
   Bus.on('app:user', (p) => {
     const isNew = !S.customers.some((x) => x.isApp && x.name === p.user.name); upsertAppCustomer(p.user); setLink(true, p.user);
     if (p.isNew || isNew) { addFeed('join', `Yeni üye: ${p.user.name} uygulamadan kayıt oldu${p.user.invitedBy ? ' (davet kodu ' + p.user.invitedBy + ')' : ''}`); toast(`Yeni üye: ${p.user.name}`, 'userPlus'); }
@@ -899,10 +939,10 @@
   });
   Bus.on('app:qr', (p) => {
     link.qr = p; setLink(true, p.user);
-    if (cur === 'kasa') { if (pos.customer && pos.customer.isApp) pos.customer.points = p.user.points; renderReceipt(); } else toast(`${p.user.name} kasada QR gösteriyor`, 'qr');
+    if (cur === 'kasa') { if (sc.cust && sc.cust.isApp && !sc.done) { const keep = sc.applied; sc.cust = custFromApp(p.user, p.coupon); sc.applied = keep; if (p.coupon) sc.applied.add('k:' + p.coupon.code); } renderScan(); } else toast(`${p.user.name} QR’ını gösteriyor`, 'qr');
   });
-  Bus.on('app:qr-close', () => { link.qr = null; if (cur === 'kasa') renderReceipt(); });
-  Bus.on('app:fal', (p) => { addFeed('fal', `${shortName(p.name)} Fincan Falı’ndan “${p.reward}” çıkardı`); });
+  Bus.on('app:qr-close', () => { link.qr = null; if (cur === 'kasa') renderScan(); });
+  Bus.on('app:fal', (p) => { addFeed('fal', `${shortName(p.name)} fincanını kapattı: ${p.title ? p.title + ', ' : ''}“${p.reward}” çıktı`); });
   Bus.on('app:invite', (p) => { addFeed('invite', `${shortName(p.name)} davet bağlantısını paylaştı (${p.channel})`); });
   Bus.on('app:redeem', (p) => { addFeed('redeem', `${shortName(p.name)} ${p.what}`); });
   Bus.on('app:need', () => { Bus.send('state', { campaigns: S.campaigns, settings: S.settings }); });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Latife Sunum Modu</title>
-<meta name="claude:search" content="Latife sadakat sisteminin canlı sunum ekranı. Yönetim paneli ve mobil uygulama yan yana açılır, birbirine anlık bağlıdır: kasada okutulan QR, yayınlanan kampanya ve bildirimler telefona anında düşer. Adım adım sunum senaryosu ve olay akışı içerir.">
+<meta name="claude:search" content="Latife sadakat sisteminin canlı sunum ekranı. Yönetim paneli ve mobil uygulama yan yana açılır, birbirine anlık bağlıdır: kasada okutulan QR, kasada uygulanan kupon, yayınlanan kampanya ve bildirimler telefona anında düşer. Adım adım sunum senaryosu ve olay akışı içerir.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/base.css">
@@ -51,7 +51,7 @@ body { background: #E9F4F3; display: flex; flex-direction: column; }
     <button class="step" data-h="dashboard" data-t="Panelde günün özeti, canlı akış ve akıllı öneriler."><i>1</i>Panel turu</button>
     <button class="step" data-h="musteriler" data-t="Telefonda kayıt olun: yeni üye panelde ‘Canlı’ etiketiyle listeye düşer."><i>2</i>Kayıt ol</button>
     <button class="step" data-h="kampanyalar" data-t="‘Yeni Kampanya’ ile 6 adımda kurgu oluşturup yayınlayın, bildirim telefona düşsün."><i>3</i>Kampanya yayınla</button>
-    <button class="step" data-h="kasa" data-t="Telefonda QR’ı açın; Kasa Modu’nda ürün ekleyip ‘Okut’ ve ‘Ödemeyi tamamla’ deyin."><i>4</i>Kasada okut</button>
+    <button class="step" data-h="kasa" data-t="Telefonda QR’ı açın; panelde ‘QR Okut’ ile okutun, kuponu işaretleyin, fiş tutarını girip işlemi tamamlayın."><i>4</i>QR okut</button>
     <button class="step" data-h="musteriler" data-t="Müşteriler’de canlı üyeye tıklayın, kupon atayın ya da Çekirdek hediye edin."><i>5</i>Kupon hediye et</button>
     <button class="step" data-h="davet" data-t="Davet ödüllerini değiştirip kaydedin; uygulamadaki davet ekranı anında güncellenir."><i>6</i>Davet programı</button>
   </nav>
@@ -75,14 +75,14 @@ body { background: #E9F4F3; display: flex; flex-direction: column; }
     'campaign:upsert': ['Panel → Telefon', 't-mint', (p) => 'Kampanya: ' + p.name],
     'campaign:delete': ['Panel → Telefon', 't-peach', () => 'Kampanya kaldırıldı'],
     'notify': ['Panel → Telefon', 't-sky', (p) => 'Bildirim: ' + p.title],
-    'checkout': ['Kasa → Telefon', 't-butter', (p) => '+' + p.earn + ' Çekirdek · ' + (p.items || []).join(', ')],
-    'pos:scanned': ['Kasa → Telefon', 't-butter', () => 'QR okutuldu'],
+    'checkout': ['Panel → Telefon', 't-butter', (p) => '+' + p.earn + ' Çekirdek' + ((p.discounts || []).length ? ' · ' + p.discounts.join(', ') : '')],
+    'pos:scanned': ['Panel → Telefon', 't-butter', () => 'QR okutuldu'],
     'coupon:assign': ['Panel → Telefon', 't-lav', (p) => 'Kupon atandı: ' + p.name],
     'points:adjust': ['Panel → Telefon', 't-lav', (p) => (p.delta > 0 ? '+' : '') + p.delta + ' Çekirdek düzeltmesi'],
     'settings': ['Panel → Telefon', 't-grey', () => 'Program ayarları güncellendi'],
     'app:user': ['Telefon → Panel', 't-mint', (p) => (p.isNew ? 'Yeni üye: ' : 'Giriş: ') + p.user.name],
-    'app:qr': ['Telefon → Kasa', 't-butter', (p) => 'QR gösteriliyor' + (p.coupon ? ' · ' + p.coupon.name : '')],
-    'app:fal': ['Telefon → Panel', 't-latte', (p) => 'Fincan Falı: ' + p.reward],
+    'app:qr': ['Telefon → Panel', 't-butter', (p) => 'QR gösteriliyor' + (p.coupon ? ' · ' + p.coupon.name : '')],
+    'app:fal': ['Telefon → Panel', 't-latte', (p) => (p.title || 'Fincan Falı') + ' · ' + p.reward],
     'app:invite': ['Telefon → Panel', 't-sky', (p) => 'Davet paylaşıldı (' + p.channel + ')']
   };
   function log(m) {

@@ -21,7 +21,7 @@
   const earnOf = (price) => Math.floor((price / SET.earnRate) * tierOf().mult);
   const ascii = (s) => s.toLocaleUpperCase('tr-TR').replace(/İ/g, 'I').replace(/Ş/g, 'S').replace(/Ğ/g, 'G').replace(/Ü/g, 'U').replace(/Ö/g, 'O').replace(/Ç/g, 'C').replace(/[^A-Z]/g, '');
   const inviteCode = () => ascii(A.user.name.split(' ')[0]).slice(0, 6) + String((A.user.name.length * 7) % 90 + 10);
-  const pubUser = () => A.user ? Object.assign({}, A.user, { points: A.points, tier: tierOf().id, coupons: A.coupons.map((k) => ({ code: k.code, name: k.name, used: k.used })) }) : null;
+  const pubUser = () => A.user ? Object.assign({}, A.user, { points: A.points, tier: tierOf().id, coupons: A.coupons.map((k) => ({ code: k.code, name: k.name, kind: k.kind, value: k.value, exp: k.exp, used: !!k.used })) }) : null;
   const unread = () => A.notifs.filter((n) => !n.read).length;
   const activeCoupons = () => A.coupons.filter((k) => !k.used);
   const ago = (ts) => { const m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'şimdi'; if (m < 60) return m + ' dk'; const hh = Math.round(m / 60); return hh < 24 ? hh + ' sa' : Math.round(hh / 24) + ' gün'; };
@@ -338,7 +338,7 @@
         <div class="seg2 two"><button data-m="earn" class="${st.mode === 'earn' ? 'on' : ''}">${ic('sparkles', 15)} Puan kazan</button><button data-m="coupon" class="${st.mode === 'coupon' ? 'on' : ''}">${ic('ticket', 15)} Kupon kullan</button></div>
         <div class="qr-card"><div style="position:relative;width:220px;margin:0 auto">${qrSvg(st.seed)}<span style="position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:15px;background:var(--teal);display:grid;place-items:center;border:4px solid #fff"><span class="logo" style="width:40px;color:#fff"></span></span></div>
           <div class="qr-meta"><span>Üye no<br><b>${memNo}</b></span><span class="cd"><svg width="20" height="20"><circle cx="10" cy="10" r="8" stroke="var(--line)" stroke-width="3" fill="none"/><circle cx="10" cy="10" r="8" stroke="var(--teal-700)" stroke-width="3" fill="none" stroke-dasharray="${(C * st.left) / 60} ${C}" stroke-linecap="round"/></svg>${st.left} sn</span></div>
-          ${st.scanning ? `<div class="qr-state"><div class="spin"></div><span>Okutuldu! Barista siparişini tamamlıyor…</span></div>` : ''}</div>
+          ${st.scanning ? `<div class="qr-state"><div class="spin"></div><span>Okutuldu! İndirimlerin kasada uygulanıyor…</span></div>` : ''}</div>
         ${st.mode === 'coupon' ? `<div class="qr-cp">${ks.map((k) => `<label class="${st.coupon === k.id ? 'on' : ''}"><input type="radio" name="kp" value="${k.id}" ${st.coupon === k.id ? 'checked' : ''}>${ic('ticket', 16)} <span style="flex:1">${h(k.name)}</span></label>`).join('') || '<div style="text-align:center;opacity:.85;font-size:13px">Aktif kuponun yok.</div>'}</div>` : `<div class="earnbox" style="background:rgba(255,255,255,.16);color:#fff;margin-top:16px">${ic('coffee', 18)}<span>Her ${SET.earnRate} ₺ = ${String(tierOf().mult).replace('.', ',')} Çekirdek · alışveriş sonrası Fincan Falı hakkı</span></div>${CAMPS.length ? `<div style="font-size:12px;font-weight:700;opacity:.85;margin:4px 0 8px">Okutunca otomatik uygulanır</div><div style="display:flex;gap:6px;flex-wrap:wrap">${CAMPS.slice(0, 4).map((c) => `<span style="font-size:12px;font-weight:600;background:rgba(255,255,255,.18);padding:6px 10px;border-radius:99px">${h(c.name)}</span>`).join('')}</div>` : ''}`}
         <div class="qr-tip">${ic('shield', 15)} Kod güvenliğin için her 60 saniyede yenilenir</div>`;
     };
@@ -353,28 +353,41 @@
   /* ---------- Satın alma sonrası ---------- */
   function applyCheckout(p) {
     if (!A.user) return;
-    A.points += p.earn; A.lifetime += p.earn; A.visits++; A.fal++;
-    if (p.coupon) { const k = A.coupons.find((x) => x.code === p.coupon && !x.used); if (k) k.used = true; }
+    const earn = Number(p.earn) || 0, redeem = Number(p.redeem) || 0;
+    A.points = Math.max(0, A.points + earn - redeem); A.lifetime += earn; A.visits++; if (earn > 0) A.fal++;
+    const codes = (p.coupons || []).concat(p.coupon ? [p.coupon] : []);
+    codes.forEach((code) => { const k = A.coupons.find((x) => x.code === code && !x.used); if (k) k.used = true; });
     const stampC = CAMPS.find((c) => c.type === 'stamp'); let stampGift = false;
-    if (stampC && (p.items || []).some((n) => /Kahve|Latte|Cappuccino|Flat|Macchiato|Brew|V60|Chemex|Special|Americano|Filtre/i.test(n))) { const need = Number((stampC.reward || {}).stamps) || 5; A.stamps++; if (A.stamps >= need) { A.stamps = 0; stampGift = true; A.coupons.unshift({ id: uid('k'), code: 'DAMGA', name: 'Damga kartı: ücretsiz içecek', kind: 'free', value: 'Herhangi bir içecek', exp: addDays(30), fresh: true }); } }
-    A.history.unshift({ t: 'earn', title: (p.items || []).slice(0, 2).join(', ') || 'Alışveriş', sub: tl(p.total) + (p.discounts && p.discounts.length ? ' · ' + p.discounts.join(', ') : ''), delta: p.earn, ts: Date.now() });
-    if (p.coupon) A.history.unshift({ t: 'redeem', title: 'Kupon kullanıldı', sub: p.coupon, delta: 0, ts: Date.now() });
+    if (stampC && earn > 0) { const need = Number((stampC.reward || {}).stamps) || 5; A.stamps++; if (A.stamps >= need) { A.stamps = 0; stampGift = true; A.coupons.unshift({ id: uid('k'), code: 'DAMGA', name: 'Damga kartı: ücretsiz içecek', kind: 'free', value: 'Herhangi bir içecek', exp: addDays(30), fresh: true }); } }
+    if (earn > 0) A.history.unshift({ t: 'earn', title: (p.items || []).slice(0, 2).join(', ') || 'Alışveriş', sub: tl(p.total) + (p.discounts && p.discounts.length ? ' · ' + p.discounts.join(', ') : ''), delta: earn, ts: Date.now() });
+    codes.forEach((code) => A.history.unshift({ t: 'redeem', title: 'Kupon kasada kullanıldı', sub: code, delta: 0, ts: Date.now() }));
+    if (redeem) A.history.unshift({ t: 'redeem', title: 'Ücretsiz içecek ödülü', sub: 'Kasada kullanıldı', delta: -redeem, ts: Date.now() });
     saveA(); if (QR) QR.close(true);
-    success(p, stampGift); Bus.send('app:hello', { user: pubUser() });
+    success(Object.assign({}, p, { earn, redeem }), stampGift); Bus.send('app:hello', { user: pubUser() });
   }
   function success(p, stampGift) {
     light(false);
+    const earned = p.earn > 0;
     const ov = document.createElement('div'); ov.className = 'succ';
-    ov.innerHTML = `<div class="succ-card">${Array.from({ length: 14 }, (_, i) => `<span class="bean" style="left:${5 + i * 6.6}%;animation-delay:${(i % 5) * 0.12}s"></span>`).join('')}
+    ov.innerHTML = `<div class="succ-card">${earned ? Array.from({ length: 14 }, (_, i) => `<span class="bean" style="left:${5 + i * 6.6}%;animation-delay:${(i % 5) * 0.12}s"></span>`).join('') : ''}
       <div style="width:60px;height:60px;border-radius:50%;margin:0 auto;background:var(--mint);color:var(--teal-700);display:grid;place-items:center">${ic('check', 30)}</div>
-      <div class="earn">+${fmt(p.earn)}</div><b>Çekirdek kazandın</b>
-      <ul>${(p.items || []).map((n) => `<li>${ic('coffee', 14)} ${h(n)}</li>`).join('')}${(p.discounts || []).map((d) => `<li style="color:var(--butter-ink)">${ic('sparkles', 14)} ${h(d)}</li>`).join('')}<li style="justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px"><span>Ödenen</span><b>${tl(p.total)}</b></li></ul>
+      ${earned ? `<div class="earn">+${fmt(p.earn)} ${L.bean(34, '#fff')}</div><b>Çekirdek kazandın</b>` : `<h3 style="margin:14px 0 2px;font-size:21px">İşlemin tamamlandı</h3><b style="font-weight:500;color:var(--muted)">Afiyet olsun!</b>`}
+      ${(p.discounts || []).length || p.total ? `<ul>${(p.discounts || []).map((d) => `<li style="color:var(--butter-ink)">${ic('sparkles', 14)} ${h(d)}</li>`).join('')}${p.total ? `<li style="justify-content:space-between;${(p.discounts || []).length ? 'border-top:1px dashed var(--line);padding-top:6px;margin-top:2px' : ''}"><span>Fiş tutarı</span><b>${tl(p.total)}</b></li>` : ''}${p.redeem ? `<li style="justify-content:space-between"><span>Harcanan Çekirdek</span><b>−${fmt(p.redeem)}</b></li>` : ''}</ul>` : ''}
       ${stampGift ? `<div class="earnbox" style="margin-top:0">${ic('gift', 18)}<span>Damga kartın doldu! Ücretsiz içeceğin kuponlarında.</span></div>` : ''}
-      ${SET.fal.enabled ? `<button class="btn btn-primary btn-lg" data-fal>${ic('coffee', 18)} Fincanını kapat, falına bak</button><button class="btn btn-ghost" data-x style="width:100%;margin-top:6px">Sonra</button>` : `<button class="btn btn-primary btn-lg" data-x>Harika</button>`}</div>`;
+      ${earned && SET.fal.enabled ? `<button class="btn btn-primary btn-lg" data-fal>${ic('coffee', 18)} Fincanını kapat, falına bak</button><button class="btn btn-ghost" data-x style="width:100%;margin-top:6px">Sonra</button>` : `<button class="btn btn-primary btn-lg" data-x>Harika</button>`}</div>`;
     screen.appendChild(ov);
     ov.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ov.remove(); if (b.dataset.fal !== undefined) openFal(); else render(); };
     render(); setTimeout(() => { const pt = $('#pts'); if (pt) pt.classList.add('bump'); }, 50);
   }
+  /* Fal sembolleri (telvede görülen şekiller) */
+  const SYM = {
+    kus: '<path d="M2 14c3 0 5-2 7-5 1.5 2 3 3 5 3 2.5 0 4.5-1.5 8-4-2 5-5 9-10 9-4 0-7-1-10-3z"/><path d="M9 9c-1-2-1-4 0-6 1.5 1.5 2.5 3.5 2.5 6"/>',
+    yol: '<path d="M5 22c1-5 4-7 7-9s6-5 7-11"/><path d="M10 22c1-3 2.5-5 5-6.5S19.5 12 21 8" opacity=".45"/>',
+    kalp: L.ICONS.heart, yildiz: L.ICONS.star, ay: L.ICONS.moon, agac: L.ICONS.leaf,
+    anahtar: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2.5 2.5"/>',
+    balik: '<path d="M2 12c3-4 7-6 12-4.5 2 .7 4 2.2 5 4.5-1 2.3-3 3.8-5 4.5C9 18 5 16 2 12z"/><path d="m19 12 3-3v6z"/><circle cx="14.5" cy="11" r=".7" fill="currentColor"/>'
+  };
+  const symIc = (n) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYM[n] || ''}</svg>`;
   function openFal() {
     if (!A.fal) return; light(true);
     const ov = document.createElement('div'); ov.className = 'fal';
@@ -399,9 +412,18 @@
           A.coupons.unshift({ id: uid('k'), code: d[0], name: d[1], kind: d[2], value: d[3], exp: addDays(7), fresh: true });
           A.history.unshift({ t: 'fal', title: 'Fincan Falı ödülü', sub: pick.label, delta: 0, ts: Date.now() });
         }
-        saveA(); Bus.send('app:fal', { name: A.user.name, reward: pick.label }); Bus.send('app:hello', { user: pubUser() });
-        $('#fr', ov).innerHTML = `<div class="fal-res"><p>“${h(fortune)}”</p><div class="rw"><span class="k-ic">${ic(m ? 'sparkles' : 'gift', 20)}</span><div style="flex:1">${h(pick.label)}<br><small style="font-weight:500;color:var(--muted)">${m ? 'Bakiyene eklendi' : '7 gün içinde Kuponlarım’da'}</small></div></div></div>`;
-        fc.style.width = '120px'; fc.style.height = '120px'; fc.style.margin = '10px 0 14px'; $('h2', ov).textContent = 'Falın çıktı!'; $('h2 + p', ov).textContent = 'Telvede gördüklerimiz şöyle:'; const b = $('#fg', ov); b.disabled = false; b.textContent = 'Harika!'; b.onclick = close;
+        saveA(); Bus.send('app:fal', { name: A.user.name, reward: pick.label, title: fortune.title }); Bus.send('app:hello', { user: pubUser() });
+        $('#fr', ov).innerHTML = `<div class="fal-res">
+          <small class="fr-k">TELVEDE GÖRDÜKLERİMİZ</small>
+          <div class="syms">${fortune.sym.map(([k, n, mean]) => `<div class="sym"><span>${symIc(k)}</span><b>${h(n)}</b><small>${h(mean)}</small></div>`).join('')}</div>
+          <p class="ftext">${h(fortune.text)}</p>
+          <div class="flines"><div>${ic('heart', 15)}<b>Gönül</b><span>${h(fortune.love)}</span></div><div>${ic('trend', 15)}<b>İş</b><span>${h(fortune.work)}</span></div><div>${ic('star', 15)}<b>Şans</b><span>${h(fortune.luck)}</span></div></div>
+          <small class="fr-k" style="margin-top:16px">SÜRPRİZ ÖDÜLÜN</small>
+          <div class="rw"><span class="k-ic">${ic(m ? 'sparkles' : 'gift', 20)}</span><div style="flex:1">${h(pick.label)}<br><small style="font-weight:500;color:var(--muted)">${m ? 'Bakiyene eklendi' : '7 gün içinde Kuponlarım’da'}</small></div></div></div>`;
+        fc.style.width = '96px'; fc.style.height = '96px'; fc.style.margin = '4px 0 8px'; $('h2', ov).textContent = fortune.title; $('h2 + p', ov).textContent = 'Fincanın konuştu, işte falın:';
+        const b = $('#fg', ov); b.disabled = false; b.textContent = 'Harika!'; b.onclick = close;
+        const fx = $('#fx', ov); fx.textContent = 'Falımı paylaş'; fx.onclick = () => toast('Falın paylaşım kartı olarak hazırlandı (demo)', 'share');
+        ov.scrollTop = 0;
       }, 2600);
     };
   }
@@ -456,7 +478,7 @@
     if (k === 'quick') { demoUser(); main(); }
     if (!A.user && k !== 'restart' && k !== 'quick') { demoUser(); main(); }
     if (k === 'qr') openQR('earn');
-    if (k === 'scan') { const it = ['Latte', 'San Sebastian']; const tot = 349; applyCheckout({ earn: Math.floor((tot / SET.earnRate) * tierOf().mult), total: tot, items: it, discounts: ['Kahve + Tatlı Keyfi'] }); }
+    if (k === 'scan') { const tot = 349; const k1 = activeCoupons()[0]; applyCheckout({ earn: Math.floor((tot / SET.earnRate) * tierOf().mult), total: tot, items: ['Kasa fişi'], discounts: (k1 ? ['Kupon: ' + k1.name] : []).concat(['Kahve + Tatlı Keyfi']), coupons: k1 ? [k1.code] : [] }); }
     if (k === 'notif') { const n = { id: uid('n'), title: 'Yağmur başladı, kahve sıcak', body: 'Bugün tüm sıcak içeceklerde 2× Çekirdek. Şemsiyeni kapat, içeri gel.' }; A.notifs.unshift(Object.assign({ ts: Date.now(), read: false }, n)); saveA(); push(n); rerender(); }
     if (k === 'friend') { const names = ['Deniz Aydın', 'Kerem Polat', 'Nazlı Tekin', 'Onur Güneş', 'Melis Doğan']; const nm = names[A.invited.length % names.length]; const pts = SET.invite.inviterPoints; A.invited.unshift({ name: nm, status: 'İlk alışverişini yaptı', pts }); A.points += pts; A.lifetime += pts; A.history.unshift({ t: 'invite', title: 'Davet ödülü', sub: nm + ' aramıza katıldı', delta: pts, ts: Date.now() }); if (A.invited.length === 5) { A.points += 250; A.history.unshift({ t: 'invite', title: 'Lâtife Elçisi rozeti', sub: '5 başarılı davet', delta: 250, ts: Date.now() }); } saveA(); push({ id: uid('n'), title: `${nm.split(' ')[0]} davetinle katıldı!`, body: `Hesabına ${pts} Çekirdek eklendi.${A.invited.length === 5 ? ' Lâtife Elçisi rozetini kazandın!' : ''}` }); R = { tab: 'profil', sub: 'invite' }; render(); Bus.send('app:hello', { user: pubUser() }); }
   };

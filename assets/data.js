@@ -27,7 +27,7 @@
   };
 
   /* Demo verisi sürümü: yapı değişince eski kayıtlar bir kez temizlenir */
-  try { if (Store.get('v') !== 3) { Store.clearAll(); Store.set('v', 3); } } catch (e) {}
+  try { if (Store.get('v') !== 4) { Store.clearAll(); Store.set('v', 4); } } catch (e) {}
 
   /* ---------- Canlı bağlantı: BroadcastChannel + iframe postMessage ---------- */
   const Bus = (function () {
@@ -246,7 +246,7 @@
   const PERMS = [
     { g: 'Kampanyalar', items: [['Görüntüle', [1, 1, 1, 1]], ['Oluştur ve düzenle', [1, 1, 1, 0]], ['Yayınla / durdur', [1, 1, 0, 0]]] },
     { g: 'Müşteriler', items: [['Listeyi görüntüle', [1, 1, 1, 0]], ['Çekirdek düzelt', [1, 1, 0, 0]], ['Kupon ata', [1, 1, 1, 0]], ['Veri dışa aktar', [1, 0, 0, 0]]] },
-    { g: 'Kasa', items: [['QR okut, puan ver', [1, 1, 0, 1]], ['Kupon kullandır', [1, 1, 0, 1]]] },
+    { g: 'QR Okut', items: [['Müşteri QR’ı okut, Çekirdek yükle', [1, 1, 0, 1]], ['Kupon ve kampanya işaretle', [1, 1, 0, 1]]] },
     { g: 'Bildirimler', items: [['Bildirim gönder', [1, 0, 1, 0]]] },
     { g: 'Sistem', items: [['Raporlar', [1, 1, 1, 0]], ['Ayarlar ve izinler', [1, 0, 0, 0]]] }
   ];
@@ -263,12 +263,26 @@
     'Bir fincan kahvenin kırk yıl hatırı varsa, damga kartının kırk yıl hatırası var.',
     'Kafeinsiz kahve, sonu olmayan bir fıkra gibidir.'
   ];
+  /* Fincan Falı metinleri: telvede görülen semboller, fal yorumu ve kısa başlıklar */
   const FORTUNES = [
-    'Fincanında bir kuş görüyorum. Yakında güzel bir haber, belki bir de tatlı.',
-    'Telvede bir yol var. Uzun değil, en fazla kasaya kadar.',
-    'Üç vakte kadar biri seni kahveye çağıracak. Bizce o kişi sensin.',
-    'Fincanın dibinde bir yıldız parlıyor. Bugün şanslı günündesin.',
-    'Bir kalp şekli çıktı. Ya aşk ya da San Sebastian, ikisi de olur.'
+    { title: 'Kuşlu fal', sym: [['kus', 'Kuş', 'Yakında güzel bir haber'], ['yol', 'Yol', 'Kısa ama keyifli bir yolculuk'], ['kalp', 'Kalp', 'Gönlün ferah']],
+      text: 'Fincanının kenarında kanatlarını açmış bir kuş var; beklediğin haber üç vakte kadar kapını çalacak. Dipte kısa bir yol görünüyor, uzun değil ama sana iyi gelecek. Telve temiz, niyetin de öyle.',
+      love: 'Bir mesaj gelecek, cevabını bekletme.', work: 'Ertelediğin işi bu hafta bitirirsen içine su serpilecek.', luck: 'Şanslı saatin 15:00, şanslı içeceğin Latte.' },
+    { title: 'Yıldızlı fal', sym: [['yildiz', 'Yıldız', 'Dileğin gerçekleşiyor'], ['anahtar', 'Anahtar', 'Kapalı bir kapı açılıyor'], ['ay', 'Hilal', 'Yeni bir başlangıç']],
+      text: 'Fincanının dibinde parlayan bir yıldız var; tuttuğun dilek sandığından yakın. Yanında bir anahtar duruyor, uzun zamandır askıda kalan bir konu çözülecek. Hilal de yeni bir döneme adım attığını söylüyor.',
+      love: 'Eski bir tanıdık seni güzel sözlerle anıyor.', work: 'Bir fikrin beklenmedik bir yerde karşılık bulacak.', luck: 'Şanslı günün cuma, şanslı rengin turkuaz.' },
+    { title: 'Balıklı fal', sym: [['balik', 'Balık', 'Kısmet ve bereket'], ['agac', 'Ağaç', 'Sağlam kökler'], ['yol', 'Yol', 'Yeni bir rota']],
+      text: 'Telvede iri bir balık var; kısmetin açık, beklemediğin bir yerden bereket geliyor. Yanında kökleri sağlam bir ağaç görünüyor, emeklerin karşılıksız kalmayacak. Kulpa yakın küçük bir yol, yakında planlarının değişeceğine işaret ediyor.',
+      love: 'Sakin ve huzurlu bir dönem, tadını çıkar.', work: 'Küçük bir adım büyük bir kapı açacak.', luck: 'Şanslı sayın 7, şanslı tatlın San Sebastian.' },
+    { title: 'Kalpli fal', sym: [['kalp', 'Kalp', 'Sevgi dolu günler'], ['kus', 'Kuş', 'Uzaktan bir selam'], ['yildiz', 'Yıldız', 'Parlak bir fikir']],
+      text: 'Fincanının tam ortasında koca bir kalp çıktı; bu hafta etrafındaki herkes sana biraz daha yakın. Kenarda uçan bir kuş uzaklardan selam getiriyor. Bir de küçük bir yıldız var: aklına gelen o fikri bir kenara yazmayı unutma.',
+      love: 'Sürpriz bir davet seni gülümsetecek.', work: 'Bir arkadaşından tam zamanında destek göreceksin.', luck: 'Şanslı saatin 10:00, şanslı içeceğin Lâtife Special.' },
+    { title: 'Anahtarlı fal', sym: [['anahtar', 'Anahtar', 'Çözüm yakın'], ['ay', 'Hilal', 'Kısmet kapısı'], ['agac', 'Ağaç', 'Uzun soluklu başarı']],
+      text: 'Telvenin içinde belirgin bir anahtar var; kafanı kurcalayan sorunun çözümü elinin altında. Hilal, kısmet kapılarının aralandığını söylüyor. Dipteki ağaç ise başladığın işin uzun yıllar meyve vereceğini gösteriyor.',
+      love: 'Açık konuşmak iki tarafı da rahatlatacak.', work: 'Bir teklif gelecek, acele etmeden değerlendir.', luck: 'Şanslı günün salı, şanslı içeceğin Türk Kahvesi.' },
+    { title: 'Yollu fal', sym: [['yol', 'Yol', 'Yolculuk var'], ['balik', 'Balık', 'Bolluk'], ['kalp', 'Kalp', 'Mutlu bir buluşma']],
+      text: 'Fincanını baştan sona kat eden bir yol var; yakında bir yolculuk ya da yeni bir rota seni bekliyor. Yolun sonunda bir balık görünüyor, gittiğin yerden eli boş dönmeyeceksin. Kenardaki kalp de bu yolda güzel biriyle karşılaşacağını söylüyor.',
+      love: 'Uzun zamandır görmediğin biriyle buluşma var.', work: 'Yeni bir ortamda kendini kolayca göstereceksin.', luck: 'Şanslı sayın 3, şanslı içeceğin Cold Brew.' }
   ];
 
   /* ---------- Kampanya görünüm yardımcıları (panel ve uygulama ortak) ---------- */
